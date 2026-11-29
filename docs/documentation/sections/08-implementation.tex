@@ -25,7 +25,15 @@ Pięć metod podziału różni się tylko sposobem wyznaczania wag:
   \item \textbf{z~korektami} - od kwoty wydatku odejmowana jest suma korekt, resztę dzieli się równo, a~następnie do udziału każdego uczestnika dodaje się jego korektę.
 \end{itemize}
 
-\zpitodo{Opisać sprawdzanie, czy w~metodzie z~korektami żaden udział nie wychodzi poniżej zera, po wprowadzeniu poprawki tego podziału.}
+W~metodzie z~korektami silnik przed podziałem sprawdza, czy żaden udział nie wyjdzie poniżej zera. Dla kwoty $T$ i~korekt $c_1, \dots, c_k$ obowiązują trzy warunki:
+
+\begin{itemize}
+  \item żadna korekta nie jest mniejsza niż $-T$;
+  \item suma korekt nie przekracza $T$, więc część dzielona równo, $T - \sum_j c_j$, jest nieujemna;
+  \item udział każdego uczestnika przed zaokrągleniem jest nieujemny: $(T - \sum_j c_j)/k + c_i \ge 0$.
+\end{itemize}
+
+Ostatni warunek jest sprawdzany bez dzielenia, jako $T - \sum_j c_j + k c_i \ge 0$, na liczbach całkowitych. Korekty są całkowite, więc udział nieujemny przed zaokrągleniem pozostaje nieujemny po zaokrągleniu w~dół. Sprawdzanie przed zaokrągleniem sprawia też, że o~poprawności danych nie decyduje to, kto otrzyma dodatkową jednostkę, a~więc nie zależy ona od identyfikatorów uczestników. Mimo tych ograniczeń każdy podział da się wprowadzić: różnice między udziałem każdej osoby a~największym udziałem tworzą poprawny zestaw korekt. Te same warunki sprawdzają schemat żądania, który wskazuje korektę konkretnego uczestnika, oraz formularz wydatku, który na bieżąco podaje, kto otrzymałby ujemny udział.
 
 Silnik podziału znajduje się w~pakiecie \texttt{contracts}. Serwer wylicza nim udziały przy każdym zapisie wydatku i~nigdy nie przyjmuje ich od klienta, a~formularz wydatku korzysta z~niego do podglądu podziału przed zapisem. Z~tego samego kodu korzystają atrapy API używane w~testach interfejsu.
 
@@ -41,12 +49,14 @@ Przebieg funkcji \texttt{allocate}, która wybiera wagi według metody podziału
     \node[ad action] (eq) at (-6.4,-4.4) {wagi: po 1};
     \node[ad action] (pct) at (-3.2,-4.4) {wagi: punkty bazowe};
     \node[ad action] (sh) at (0,-4.4) {wagi: udziały};
-    \node[ad action] (adj) at (3.2,-4.4) {odejmij korekty, wagi: po 1};
-    \node[ad action] (ex) at (6.4,-4.4) {kwoty bez zmian};
-    \node[ad decision] (pctok) at (-3.2,-5.7) {};
-    \node[ad decision] (exok) at (6.4,-5.7) {};
-    \node[ad flow end, label={below:\footnotesize błąd}] (pcterr) at (-4.8,-5.7) {};
-    \node[ad flow end, label={below:\footnotesize błąd}] (exerr) at (8.0,-5.7) {};
+    \node[ad action, text width=3.0cm] (adj) at (3.2,-4.4) {sprawdź i~odejmij korekty; wagi: po 1};
+    \node[ad action] (ex) at (7.0,-4.4) {kwoty bez zmian};
+    \node[ad decision] (pctok) at (-3.2,-5.9) {};
+    \node[ad decision] (adjok) at (3.2,-5.9) {};
+    \node[ad decision] (exok) at (7.0,-5.9) {};
+    \node[ad end, label={below:\footnotesize wyjątek}] (pcterr) at (-5.0,-5.9) {};
+    \node[ad end, label={below:\footnotesize wyjątek}] (adjerr) at (5.3,-5.9) {};
+    \node[ad end, label={below:\footnotesize wyjątek}] (exerr) at (9.0,-5.9) {};
     \node[ad decision] (m1) at (0,-6.9) {};
     \node[ad action, text width=3.8cm] (dist) at (0,-8.1) {Rozdziel kwotę metodą największych reszt};
     \node[ad decision] (isadj) at (0,-9.3) {};
@@ -67,14 +77,16 @@ Przebieg funkcji \texttt{allocate}, która wybiera wagi według metody podziału
     \node[ad guard, anchor=west] at (-3.2,-3.3) {[procentowy]};
     \node[ad guard, anchor=west] at (0,-3.3) {[udziały]};
     \node[ad guard, anchor=west] at (3.2,-3.3) {[korekty]};
-    \node[ad guard, anchor=west] at (6.4,-3.3) {[kwoty]};
+    \node[ad guard, anchor=west] at (7.0,-3.3) {[kwoty]};
 
     \draw[ad flow] (pct) -- (pctok);
     \draw[ad flow] (pctok) -- node[ad guard, above] {[inaczej]} (pcterr);
     \draw[ad flow] (pctok.south) |- node[ad guard, pos=0.3, right] {[suma = 100\%]} (m1.west);
     \draw[ad flow] (eq.south) |- (m1.west);
     \draw[ad flow] (sh) -- (m1);
-    \draw[ad flow] (adj.south) |- (m1.east);
+    \draw[ad flow] (adj) -- (adjok);
+    \draw[ad flow] (adjok) -- node[ad guard, above] {[inaczej]} (adjerr);
+    \draw[ad flow] (adjok.south) |- node[ad guard, pos=0.75, above] {[udziały $\ge 0$]} (m1.east);
     \draw[ad flow] (ex) -- (exok);
     \draw[ad flow] (exok) -- node[ad guard, above] {[inaczej]} (exerr);
     \draw[ad flow] (exok.south) |- node[ad guard, pos=0.15, right] {[suma = kwota wydatku]} (m2.east);
@@ -105,36 +117,36 @@ Salda nie są przechowywane, tylko wyliczane jednym zapytaniem SQL. Zapytanie ł
 
 Saldo osoby w~danej walucie to suma jej wierszy, pogrupowana według waluty i~użytkownika. Każdy zbiór jest łączony tylko z~tabelą wydatków (w~celu odczytania waluty), więc wiersze płatników i~udziałów nie mnożą się nawzajem, a~warunek na gospodarstwo trafia do każdej gałęzi zapytania osobno i~korzysta z~jej indeksu. Na tej samej konstrukcji oparte są saldo użytkownika we wszystkich jego gospodarstwach oraz sprawdzenie, czy gospodarstwo jest rozliczone; to ostatnie kończy się po znalezieniu pierwszego niezerowego salda.
 
-Sugestie rozliczeń wyznacza algorytm zachłanny opisany w~sekcji~\ref{sec:upraszczanie-rozliczen}, uruchamiany osobno dla każdej waluty. Wierzyciele i~dłużnicy są sortowani malejąco według kwoty, a~przy równych kwotach według identyfikatora użytkownika, więc wynik nie zależy od kolejności wierszy zwróconych przez bazę. Jeśli po przejściu obu list któraś z~nich nie jest pusta, salda w~danej walucie nie sumują się do zera. Taki stan oznacza błąd w~danych, dlatego funkcja zgłasza wyjątek zamiast zwracać niepełne sugestie.
+Sugestie rozliczeń wyznacza algorytm zachłanny opisany w~sekcji~\ref{sec:upraszczanie-rozliczen}, uruchamiany osobno dla każdej waluty. Wierzyciele i~dłużnicy są sortowani malejąco według kwoty, a~przy równych kwotach według identyfikatora użytkownika, więc wynik nie zależy od kolejności wierszy zwróconych przez bazę. Jeśli po zakończeniu pętli dokładnie jedna z~list nie jest pusta, salda w~danej walucie nie sumują się do zera. Taki stan oznacza błąd w~danych, dlatego funkcja zgłasza wyjątek zamiast zwracać niepełne sugestie.
 
 Przebieg algorytmu przedstawiono na rys.~\ref{fig:aktywnosc-sugestie}.
 
 \begin{figure}[H]
   \centering
-  \begin{tikzpicture}[ad action/.append style={text width=5cm}]
+  \begin{tikzpicture}
     \node[ad start] (start) at (0,0) {};
-    \node[ad action, below=0.4cm of start] (split) {Podziel niezerowe salda na wierzycieli i~dłużników};
-    \node[ad action, below=0.45cm of split] (sort) {Posortuj obie listy malejąco według kwoty, przy remisie według identyfikatora};
-    \node[ad decision, below=0.45cm of sort] (loop) {};
-    \node[ad decision, below=0.45cm of loop] (both) {};
-    \node[ad action, below=0.8cm of both] (transfer) {Dodaj przelew od dłużnika do wierzyciela na mniejszą z~ich kwot};
-    \node[ad action, below=0.45cm of transfer] (reduce) {Zmniejsz obie kwoty; osoba z~kwotą zero ustępuje następnej};
-    \node[ad decision] (empty) at ($(both)+(-5.2,0)$) {};
-    \node[ad action, text width=2.6cm, below=0.8cm of empty] (ret) {Zwróć listę przelewów};
-    \node[ad end, below=0.45cm of ret] (end) {};
-    \node[ad flow end, label={below:\footnotesize błąd}] (err) at ($(empty)+(-2.2,0)$) {};
+    \node[ad action, text width=5.2cm] (split) at (0,-1.0) {Podziel niezerowe salda na listy wierzycieli i~dłużników};
+    \node[ad action, text width=5.2cm] (sort) at (0,-2.45) {Posortuj obie listy malejąco według kwoty, a~przy równych kwotach według identyfikatora};
+    \node[ad decision] (merge) at (0,-3.75) {};
+    \node[ad decision] (dec) at (0,-5.0) {};
+    \node[ad action, text width=2.8cm, anchor=north] (ret) at (0,-6.4) {Zwróć listę przelewów};
+    \node[ad action, text width=3.2cm, anchor=north] (err) at (-4.6,-6.4) {Zgłoś wyjątek: salda nie sumują się do zera};
+    \node[ad action, text width=4.6cm, anchor=north] (transfer) at (4.6,-6.4) {Dodaj przelew od pierwszego dłużnika do pierwszego wierzyciela na mniejszą z~ich kwot};
+    \node[ad action, text width=4.6cm, below=0.45cm of transfer] (reduce) {Pomniejsz obie kwoty o~kwotę przelewu; usuń z~list osoby z~kwotą zerową};
+    \node[ad end, below=0.45cm of ret] (retend) {};
+    \node[ad end, below=0.45cm of err] (errend) {};
 
     \draw[ad flow] (start) -- (split);
     \draw[ad flow] (split) -- (sort);
-    \draw[ad flow] (sort) -- (loop);
-    \draw[ad flow] (loop) -- (both);
-    \draw[ad flow] (both) -- node[ad guard, right] {[obie listy niepuste]} (transfer);
+    \draw[ad flow] (sort) -- (merge);
+    \draw[ad flow] (merge) -- (dec);
+    \draw[ad flow] (dec.west) -| node[ad guard, above, pos=0.45] {[dokładnie jedna lista pusta]} (err.north);
+    \draw[ad flow] (dec) -- node[ad guard, right, pos=0.4] {[obie listy puste]} (ret);
+    \draw[ad flow] (dec.east) -| node[ad guard, above, pos=0.45] {[obie listy niepuste]} (transfer.north);
     \draw[ad flow] (transfer) -- (reduce);
-    \draw[ad flow] (reduce.east) -- ++(0.5,0) |- (loop.east);
-    \draw[ad flow] (both) -- node[ad guard, above] {[któraś lista pusta]} (empty);
-    \draw[ad flow] (empty) -- node[ad guard, right] {[obie puste]} (ret);
-    \draw[ad flow] (ret) -- (end);
-    \draw[ad flow] (empty) -- node[ad guard, above] {[inaczej]} (err);
+    \draw[ad flow] (reduce.east) -- ++(0.4,0) |- (merge.east);
+    \draw[ad flow] (ret) -- (retend);
+    \draw[ad flow] (err) -- (errend);
   \end{tikzpicture}
   \caption{Diagram aktywności wyznaczania sugestii rozliczeń w~jednej walucie}
   \label{fig:aktywnosc-sugestie}
@@ -256,13 +268,17 @@ Przebieg sugestii kategorii przedstawiono na rys.~\ref{fig:sekwencja-kategoria}.
   \label{fig:sekwencja-kategoria}
 \end{figure}
 
-Odczyt paragonu korzysta z~tego samego serwisu. Członek przesyła zdjęcie paragonu jako załącznik, a~serwer tworzy szkic paragonu ze statusem \emph{przetwarzany} i~zleca odczyt w~tle; aplikacja webowa okresowo sprawdza status szkicu. Model wizyjny zwraca bezpośrednio, bez osobnego etapu OCR, nazwę sprzedawcy, datę, walutę, sumę i~pozycje z~ilością, ceną jednostkową, rabatem i~kwotą. Serwer zapisuje je jako szkic do edycji i~podaje różnicę między sumą pozycji a~sumą z~paragonu, aby użytkownik mógł poprawić błędnie odczytane wartości.
+Odczyt paragonu korzysta z~tego samego serwisu. Członek przesyła zdjęcie lub plik PDF paragonu jako załącznik, a~serwer od razu tworzy szkic paragonu ze statusem \emph{przetwarzany} i~zleca odczyt w~tle; aplikacja webowa co sekundę lub dwie sprawdza status szkicu. Model wizyjny odczytuje plik bezpośrednio, bez osobnego etapu OCR, i~zwraca nazwę sprzedawcy, datę, walutę, sumę oraz pozycje z~ilością, ceną jednostkową, rabatem i~kwotą. Otrzymuje też ponumerowaną listę kategorii gospodarstwa, więc wskazuje kategorię pasującą do całego paragonu wraz z~poziomem pewności; aplikacja zaznacza ją z~góry tylko przy wysokiej pewności. Żadne dane członka nie trafiają do modelu.
 
-Pozycje paragonu przypisuje się do osób jako udziały: jedna osoba z~jednym udziałem płaci za całą pozycję, kilka osób po jednym udziale dzieli ją równo, a~przy pozycji z~kilkoma sztukami udziałem jest liczba sztuk. Kwota każdej pozycji po rabacie jest dzielona między przypisane osoby proporcjonalnie do udziałów, a~rabaty dla całego paragonu rozkładane proporcjonalnie do kwot pozycji. Kwoty przypadające na osoby są sumowane bez zaokrąglania i~zaokrąglane raz, metodą największych reszt, więc ich suma zawsze równa się sumie paragonu. Zatwierdzenie paragonu tworzy w~jednej transakcji wydatek z~podziałem według kwot, dołącza do niego zdjęcie paragonu i~oznacza paragon jako zatwierdzony.
+Model podaje kwoty jako liczby dziesiętne, które serwer zamienia na jednostki podrzędne według liczby miejsc po przecinku waluty z~normy ISO 4217. Rabat przypisany do pozycji pomniejsza jej kwotę, rabaty na cały paragon trafiają do rabatu paragonu, a~do niego doliczane są też zwroty kaucji, aby żadna pozycja nie miała ujemnej kwoty. Odpowiedź modelu przechodzi przez ten sam schemat i~ten sam zapis co ręczna edycja szkicu. Serwer podaje różnicę między sumą pozycji pomniejszoną o~rabat a~sumą z~paragonu, aby członek mógł poprawić błędnie odczytane wartości.
 
-Po zatwierdzeniu model porównuje pozycje paragonu z~niekupionymi pozycjami listy zakupów gospodarstwa i~proponuje dopasowania, np. pozycję \enquote{Mleko 2\% 1L} do pozycji \enquote{mleko}. Podobnie jak przy kategoriach, dopasowania wskazujące nieznane pozycje są odrzucane. Członek zatwierdza wybrane dopasowania, a~serwer oznacza pozycje jako kupione przez płatnika paragonu, pomijając te, które ktoś kupił lub usunął w~międzyczasie.
+Gdy odczyt się nie powiedzie, np. z~powodu wyczerpania dziennego limitu zapytań, przekroczenia czasu albo pliku, który nie jest paragonem, szkic otrzymuje status \emph{nieudany} z~kodem przyczyny. Można wtedy ponowić odczyt albo uzupełnić paragon ręcznie. Każdy odczyt ma własny identyfikator i~zapisuje wynik tylko wtedy, gdy paragon nadal czeka właśnie na niego, więc wynik odczytu wyprzedzonego przez ponowienie lub odrzucenie szkicu jest pomijany. Paragon przetwarzany dłużej niż najdłuższy możliwy odczyt, np. po restarcie serwera, jest traktowany jako nieudany.
 
-\zpitodo{Zweryfikować opis odczytu paragonów, przypisywania pozycji i~dopasowania do listy zakupów po ich implementacji.}
+Pozycje paragonu przypisuje się do osób jako udziały: jedna osoba z~jednym udziałem płaci za całą pozycję, kilka osób po jednym udziale dzieli ją równo, a~przy pozycji z~kilkoma sztukami udziałem może być liczba sztuk. Jedno żądanie zastępuje przypisania wszystkich wskazanych pozycji, więc przypisanie kilku zaznaczonych pozycji naraz albo równy podział wszystkich wymaga jednego żądania. Kwota każdej pozycji po rabacie jest dzielona między przypisane osoby proporcjonalnie do udziałów, a~rabat dla całego paragonu rozkładany proporcjonalnie do kwot pozycji. Kwoty przypadające na osoby są sumowane jako dokładne ułamki i~zaokrąglane raz, metodą największych reszt z~punktu~\ref{sec:podzial-kwot}, więc ich suma zawsze równa się kwocie do podziału. Tę samą funkcję z~pakietu \texttt{contracts} wykorzystują serwer i~ekran przypisywania, który pokazuje bieżące kwoty osób.
+
+Zatwierdzenie paragonu wymaga przypisania wszystkich pozycji, znanej waluty i~sumy, zerowej różnicy między pozycjami a~sumą oraz tego, by wszystkie przypisane osoby nadal były członkami gospodarstwa. W~jednej transakcji tworzy ono wydatek z~podziałem według kwot, dołącza do niego zdjęcie paragonu i~oznacza paragon jako zatwierdzony. Domyślnie płatnikiem jest osoba, która zeskanowała paragon, a~nazwą i~datą wydatku - sprzedawca i~data zakupu. Paragon zachowuje pozycje i~przypisania jako zapis tego, kto płaci za które pozycje, ale salda liczone są wyłącznie z~udziałów wydatku.
+
+Po zatwierdzeniu paragonu można dopasować jego pozycje do listy zakupów. Serwer przekazuje modelowi nazwy pozycji paragonu i~niekupione pozycje listy zakupów gospodarstwa, ponumerowane zamiast identyfikatorów, a~model zwraca pary dopasowań z~poziomem pewności, np. pozycję \enquote{Mleko 2\% 1L} do pozycji \enquote{mleko}. Podobnie jak przy kategoriach, numery spoza listy oraz drugie dopasowanie tej samej pozycji są odrzucane, a~gdy nie ma czego dopasować, serwer odpowiada bez wywołania modelu. Członek zatwierdza wybrane dopasowania, a~serwer oznacza pozycje jako kupione przez płatnika paragonu w~chwili jego zatwierdzenia, pomijając i~zgłaszając te, które ktoś kupił lub usunął w~międzyczasie. Oznaczanie nie korzysta z~modelu, więc przy wyłączonym module AI pozycje można wybrać ręcznie.
 
 \subsection{Natychmiastowa reakcja interfejsu}
 

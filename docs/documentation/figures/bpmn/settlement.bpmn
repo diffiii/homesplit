@@ -1,37 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_settlement" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:collaboration id="Collaboration_1">
-    <bpmn:participant id="Participant_main" name="Rozliczenie spłaty" processRef="Process_settlement" />
+    <bpmn:participant id="PD" name="Dłużnik" processRef="Process_PD" />
+    <bpmn:participant id="PS" name="System HomeSplit" processRef="Process_PS" />
+    <bpmn:participant id="PO" name="Odbiorca" processRef="Process_PO" />
+    <bpmn:participant id="PB" name="Bank" />
+    <bpmn:messageFlow id="Message_1" name="zgłoszenie" sourceRef="Record" targetRef="StartS" />
+    <bpmn:messageFlow id="Message_2" name="przelew" sourceRef="Transfer" targetRef="PB" />
+    <bpmn:messageFlow id="Message_3" name="wpływ" sourceRef="PB" targetRef="CheckAccount" />
+    <bpmn:messageFlow id="Message_4" name="spłata do potwierdzenia" sourceRef="SavePending" targetRef="StartO" />
+    <bpmn:messageFlow id="Message_5" name="potwierdzenie" sourceRef="Confirm" targetRef="Answer" />
+    <bpmn:messageFlow id="Message_6" name="odrzucenie" sourceRef="Reject" targetRef="Answer" />
+    <bpmn:messageFlow id="Message_7" name="odrzucenie" sourceRef="EndDeleted" targetRef="GotRejected" />
+    <bpmn:messageFlow id="Message_8" name="potwierdzenie" sourceRef="EndConfirmed" targetRef="GotConfirmed" />
   </bpmn:collaboration>
-  <bpmn:process id="Process_settlement" isExecutable="false">
-    <bpmn:laneSet id="LaneSet_1">
-      <bpmn:lane id="Lane_D" name="Dłużnik">
-        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Suggestions</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Transfer</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Record</bpmn:flowNodeRef>
-      </bpmn:lane>
-      <bpmn:lane id="Lane_S" name="System HomeSplit">
-        <bpmn:flowNodeRef>Pending</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Apply</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>EndSettled</bpmn:flowNodeRef>
-      </bpmn:lane>
-      <bpmn:lane id="Lane_O" name="Odbiorca">
-        <bpmn:flowNodeRef>CheckAccount</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Arrived</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Confirm</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Reject</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>EndRejected</bpmn:flowNodeRef>
-      </bpmn:lane>
-    </bpmn:laneSet>
-    <bpmn:startEvent id="Start" name="Ujemne saldo">
+  <bpmn:process id="Process_PD" isExecutable="false">
+    <bpmn:startEvent id="StartD" name="Ujemne saldo">
       <bpmn:outgoing>Flow_1</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:userTask id="Suggestions" name="Sprawdź sugestie przelewów">
+    <bpmn:userTask id="Suggest" name="Sprawdź sugestie przelewów">
       <bpmn:incoming>Flow_1</bpmn:incoming>
       <bpmn:outgoing>Flow_2</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:manualTask id="Transfer" name="Wykonaj przelew poza aplikacją">
+    <bpmn:manualTask id="Transfer" name="Wykonaj przelew w banku">
       <bpmn:incoming>Flow_2</bpmn:incoming>
       <bpmn:outgoing>Flow_3</bpmn:outgoing>
     </bpmn:manualTask>
@@ -39,78 +30,173 @@
       <bpmn:incoming>Flow_3</bpmn:incoming>
       <bpmn:outgoing>Flow_4</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:serviceTask id="Pending" name="Zapisz spłatę jako oczekującą">
+    <bpmn:eventBasedGateway id="WaitD">
       <bpmn:incoming>Flow_4</bpmn:incoming>
       <bpmn:outgoing>Flow_5</bpmn:outgoing>
-    </bpmn:serviceTask>
-    <bpmn:manualTask id="CheckAccount" name="Sprawdź wpływ na koncie">
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="GotRejected" name="Spłata odrzucona">
       <bpmn:incoming>Flow_5</bpmn:incoming>
       <bpmn:outgoing>Flow_6</bpmn:outgoing>
-    </bpmn:manualTask>
-    <bpmn:exclusiveGateway id="Arrived" name="Przelew dotarł?">
+      <bpmn:messageEventDefinition id="GotRejected_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="EndRejectedD" name="Spłata do wyjaśnienia">
       <bpmn:incoming>Flow_6</bpmn:incoming>
-      <bpmn:outgoing>Flow_7</bpmn:outgoing>
-      <bpmn:outgoing>Flow_8</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-    <bpmn:userTask id="Confirm" name="Potwierdź spłatę">
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="GotConfirmed" name="Spłata potwierdzona">
       <bpmn:incoming>Flow_7</bpmn:incoming>
-      <bpmn:outgoing>Flow_9</bpmn:outgoing>
-    </bpmn:userTask>
-    <bpmn:userTask id="Reject" name="Odrzuć spłatę">
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="GotConfirmed_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="EndPaid" name="Dług spłacony">
       <bpmn:incoming>Flow_8</bpmn:incoming>
-      <bpmn:outgoing>Flow_11</bpmn:outgoing>
-    </bpmn:userTask>
-    <bpmn:serviceTask id="Apply" name="Uwzględnij spłatę w saldach">
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartD" targetRef="Suggest" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Suggest" targetRef="Transfer" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Transfer" targetRef="Record" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Record" targetRef="WaitD" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="WaitD" targetRef="GotRejected" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="GotRejected" targetRef="EndRejectedD" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="WaitD" targetRef="GotConfirmed" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="GotConfirmed" targetRef="EndPaid" />
+  </bpmn:process>
+  <bpmn:process id="Process_PS" isExecutable="false">
+    <bpmn:startEvent id="StartS" name="Zgłoszenie spłaty">
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="StartS_def" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="SavePending" name="Zapisz spłatę jako oczekującą">
       <bpmn:incoming>Flow_9</bpmn:incoming>
       <bpmn:outgoing>Flow_10</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:endEvent id="EndSettled" name="Spłata rozliczona">
+    <bpmn:intermediateCatchEvent id="Answer" name="Odpowiedź odbiorcy">
       <bpmn:incoming>Flow_10</bpmn:incoming>
-    </bpmn:endEvent>
-    <bpmn:endEvent id="EndRejected" name="Spłata odrzucona">
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Answer_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="IsConfirmed" name="Potwierdzona?">
       <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+      <bpmn:outgoing>Flow_14</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Apply" name="Uwzględnij spłatę w saldach">
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+      <bpmn:outgoing>Flow_13</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndConfirmed" name="Spłata rozliczona">
+      <bpmn:incoming>Flow_13</bpmn:incoming>
+      <bpmn:messageEventDefinition id="EndConfirmed_def" />
     </bpmn:endEvent>
-    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start" targetRef="Suggestions" />
-    <bpmn:sequenceFlow id="Flow_2" sourceRef="Suggestions" targetRef="Transfer" />
-    <bpmn:sequenceFlow id="Flow_3" sourceRef="Transfer" targetRef="Record" />
-    <bpmn:sequenceFlow id="Flow_4" sourceRef="Record" targetRef="Pending" />
-    <bpmn:sequenceFlow id="Flow_5" sourceRef="Pending" targetRef="CheckAccount" />
-    <bpmn:sequenceFlow id="Flow_6" sourceRef="CheckAccount" targetRef="Arrived" />
-    <bpmn:sequenceFlow id="Flow_7" name="tak" sourceRef="Arrived" targetRef="Confirm" />
-    <bpmn:sequenceFlow id="Flow_8" name="nie" sourceRef="Arrived" targetRef="Reject" />
-    <bpmn:sequenceFlow id="Flow_9" sourceRef="Confirm" targetRef="Apply" />
-    <bpmn:sequenceFlow id="Flow_10" sourceRef="Apply" targetRef="EndSettled" />
-    <bpmn:sequenceFlow id="Flow_11" sourceRef="Reject" targetRef="EndRejected" />
+    <bpmn:serviceTask id="Delete" name="Usuń spłatę">
+      <bpmn:incoming>Flow_14</bpmn:incoming>
+      <bpmn:outgoing>Flow_15</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndDeleted" name="Spłata usunięta">
+      <bpmn:incoming>Flow_15</bpmn:incoming>
+      <bpmn:messageEventDefinition id="EndDeleted_def" />
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="StartS" targetRef="SavePending" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="SavePending" targetRef="Answer" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Answer" targetRef="IsConfirmed" />
+    <bpmn:sequenceFlow id="Flow_12" name="tak" sourceRef="IsConfirmed" targetRef="Apply" />
+    <bpmn:sequenceFlow id="Flow_13" sourceRef="Apply" targetRef="EndConfirmed" />
+    <bpmn:sequenceFlow id="Flow_14" name="nie" sourceRef="IsConfirmed" targetRef="Delete" />
+    <bpmn:sequenceFlow id="Flow_15" sourceRef="Delete" targetRef="EndDeleted" />
+  </bpmn:process>
+  <bpmn:process id="Process_PO" isExecutable="false">
+    <bpmn:startEvent id="StartO" name="Spłata oczekuje na potwierdzenie">
+      <bpmn:outgoing>Flow_16</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="StartO_def" />
+    </bpmn:startEvent>
+    <bpmn:manualTask id="CheckAccount" name="Sprawdź wpływ na koncie">
+      <bpmn:incoming>Flow_16</bpmn:incoming>
+      <bpmn:outgoing>Flow_17</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:exclusiveGateway id="Arrived" name="Przelew dotarł?">
+      <bpmn:incoming>Flow_17</bpmn:incoming>
+      <bpmn:outgoing>Flow_18</bpmn:outgoing>
+      <bpmn:outgoing>Flow_20</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Confirm" name="Potwierdź spłatę">
+      <bpmn:incoming>Flow_18</bpmn:incoming>
+      <bpmn:outgoing>Flow_19</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndO1" name="Spłata potwierdzona">
+      <bpmn:incoming>Flow_19</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Reject" name="Odrzuć spłatę">
+      <bpmn:incoming>Flow_20</bpmn:incoming>
+      <bpmn:outgoing>Flow_21</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndO2" name="Spłata odrzucona">
+      <bpmn:incoming>Flow_21</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_16" sourceRef="StartO" targetRef="CheckAccount" />
+    <bpmn:sequenceFlow id="Flow_17" sourceRef="CheckAccount" targetRef="Arrived" />
+    <bpmn:sequenceFlow id="Flow_18" name="tak" sourceRef="Arrived" targetRef="Confirm" />
+    <bpmn:sequenceFlow id="Flow_19" sourceRef="Confirm" targetRef="EndO1" />
+    <bpmn:sequenceFlow id="Flow_20" name="nie" sourceRef="Arrived" targetRef="Reject" />
+    <bpmn:sequenceFlow id="Flow_21" sourceRef="Reject" targetRef="EndO2" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1">
-      <bpmndi:BPMNShape id="Participant_main_di" bpmnElement="Participant_main" isHorizontal="true"><dc:Bounds x="0" y="0" width="1298" height="460" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_D_di" bpmnElement="Lane_D" isHorizontal="true"><dc:Bounds x="30" y="0" width="1268" height="120" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_S_di" bpmnElement="Lane_S" isHorizontal="true"><dc:Bounds x="30" y="120" width="1268" height="120" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_O_di" bpmnElement="Lane_O" isHorizontal="true"><dc:Bounds x="30" y="240" width="1268" height="220" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start"><dc:Bounds x="97" y="42" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="65" y="82" width="100" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Suggestions_di" bpmnElement="Suggestions"><dc:Bounds x="172" y="20" width="110" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Transfer_di" bpmnElement="Transfer"><dc:Bounds x="306" y="20" width="110" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Record_di" bpmnElement="Record"><dc:Bounds x="440" y="20" width="110" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Pending_di" bpmnElement="Pending"><dc:Bounds x="574" y="140" width="110" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="CheckAccount_di" bpmnElement="CheckAccount"><dc:Bounds x="708" y="260" width="110" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Arrived_di" bpmnElement="Arrived" isMarkerVisible="true"><dc:Bounds x="855" y="275" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="830" y="243" width="100" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Confirm_di" bpmnElement="Confirm"><dc:Bounds x="942" y="260" width="110" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Reject_di" bpmnElement="Reject"><dc:Bounds x="942" y="360" width="110" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Apply_di" bpmnElement="Apply"><dc:Bounds x="1076" y="140" width="110" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="EndSettled_di" bpmnElement="EndSettled"><dc:Bounds x="1225" y="162" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1193" y="202" width="100" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="EndRejected_di" bpmnElement="EndRejected"><dc:Bounds x="1113" y="382" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1081" y="422" width="100" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="133" y="60" /><di:waypoint x="172" y="60" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="282" y="60" /><di:waypoint x="306" y="60" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="416" y="60" /><di:waypoint x="440" y="60" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="550" y="60" /><di:waypoint x="629" y="60" /><di:waypoint x="629" y="140" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="684" y="180" /><di:waypoint x="763" y="180" /><di:waypoint x="763" y="260" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="818" y="300" /><di:waypoint x="855" y="300" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="905" y="300" /><di:waypoint x="942" y="300" /><bpmndi:BPMNLabel><dc:Bounds x="911" y="280" width="27" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="880" y="325" /><di:waypoint x="880" y="400" /><di:waypoint x="942" y="400" /><bpmndi:BPMNLabel><dc:Bounds x="885" y="329" width="27" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="1052" y="300" /><di:waypoint x="1131" y="300" /><di:waypoint x="1131" y="220" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="1186" y="180" /><di:waypoint x="1225" y="180" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="1052" y="400" /><di:waypoint x="1113" y="400" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="PD_di" bpmnElement="PD" isHorizontal="true"><dc:Bounds x="0" y="0" width="1680" height="200" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PS_di" bpmnElement="PS" isHorizontal="true"><dc:Bounds x="0" y="230" width="1680" height="220" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PO_di" bpmnElement="PO" isHorizontal="true"><dc:Bounds x="0" y="480" width="1680" height="220" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PB_di" bpmnElement="PB" isHorizontal="true"><dc:Bounds x="0" y="730" width="1680" height="60" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartD_di" bpmnElement="StartD"><dc:Bounds x="82.0" y="42.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Suggest_di" bpmnElement="Suggest"><dc:Bounds x="175.0" y="20.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Transfer_di" bpmnElement="Transfer"><dc:Bounds x="315.0" y="20.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Record_di" bpmnElement="Record"><dc:Bounds x="455.0" y="20.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="WaitD_di" bpmnElement="WaitD"><dc:Bounds x="615.0" y="35.0" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GotRejected_di" bpmnElement="GotRejected"><dc:Bounds x="1322.0" y="132.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1255" y="160" width="62" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndRejectedD_di" bpmnElement="EndRejectedD"><dc:Bounds x="1392.0" y="132.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GotConfirmed_di" bpmnElement="GotConfirmed"><dc:Bounds x="1522.0" y="132.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1450" y="160" width="70" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndPaid_di" bpmnElement="EndPaid"><dc:Bounds x="1602.0" y="132.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartS_di" bpmnElement="StartS"><dc:Bounds x="492.0" y="362.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SavePending_di" bpmnElement="SavePending"><dc:Bounds x="585.0" y="340.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Answer_di" bpmnElement="Answer"><dc:Bounds x="1002.0" y="362.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="950" y="334" width="70" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="IsConfirmed_di" bpmnElement="IsConfirmed" isMarkerVisible="true"><dc:Bounds x="1095.0" y="355.0" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1070" y="410" width="100" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Apply_di" bpmnElement="Apply"><dc:Bounds x="1185.0" y="340.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndConfirmed_di" bpmnElement="EndConfirmed"><dc:Bounds x="1522.0" y="362.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Delete_di" bpmnElement="Delete"><dc:Bounds x="1185.0" y="250.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndDeleted_di" bpmnElement="EndDeleted"><dc:Bounds x="1322.0" y="272.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1362" y="283" width="90" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartO_di" bpmnElement="StartO"><dc:Bounds x="622.0" y="542.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CheckAccount_di" bpmnElement="CheckAccount"><dc:Bounds x="715.0" y="520.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Arrived_di" bpmnElement="Arrived" isMarkerVisible="true"><dc:Bounds x="875.0" y="535.0" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="850" y="516" width="100" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Confirm_di" bpmnElement="Confirm"><dc:Bounds x="965.0" y="520.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndO1_di" bpmnElement="EndO1"><dc:Bounds x="1082.0" y="542.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1065" y="580" width="70" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reject_di" bpmnElement="Reject"><dc:Bounds x="1105.0" y="610.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndO2_di" bpmnElement="EndO2"><dc:Bounds x="1262.0" y="632.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="118.0" y="60.0" /><di:waypoint x="175.0" y="60.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="285.0" y="60.0" /><di:waypoint x="315.0" y="60.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="425.0" y="60.0" /><di:waypoint x="455.0" y="60.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="565.0" y="60.0" /><di:waypoint x="615.0" y="60.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="640.0" y="85.0" /><di:waypoint x="640.0" y="150.0" /><di:waypoint x="1322.0" y="150.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="1358.0" y="150.0" /><di:waypoint x="1392.0" y="150.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="665.0" y="60.0" /><di:waypoint x="1540.0" y="60.0" /><di:waypoint x="1540.0" y="132.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="1558.0" y="150.0" /><di:waypoint x="1602.0" y="150.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="528.0" y="380.0" /><di:waypoint x="585.0" y="380.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="695.0" y="380.0" /><di:waypoint x="1002.0" y="380.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="1038.0" y="380.0" /><di:waypoint x="1095.0" y="380.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12"><di:waypoint x="1145.0" y="380.0" /><di:waypoint x="1185.0" y="380.0" /><bpmndi:BPMNLabel><dc:Bounds x="1150" y="361" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13"><di:waypoint x="1295.0" y="380.0" /><di:waypoint x="1522.0" y="380.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14"><di:waypoint x="1120.0" y="355.0" /><di:waypoint x="1120.0" y="290.0" /><di:waypoint x="1185.0" y="290.0" /><bpmndi:BPMNLabel><dc:Bounds x="1128" y="315" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15"><di:waypoint x="1295.0" y="290.0" /><di:waypoint x="1322.0" y="290.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16"><di:waypoint x="658.0" y="560.0" /><di:waypoint x="715.0" y="560.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17"><di:waypoint x="825.0" y="560.0" /><di:waypoint x="875.0" y="560.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_18_di" bpmnElement="Flow_18"><di:waypoint x="925.0" y="560.0" /><di:waypoint x="965.0" y="560.0" /><bpmndi:BPMNLabel><dc:Bounds x="930" y="541" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_19_di" bpmnElement="Flow_19"><di:waypoint x="1075.0" y="560.0" /><di:waypoint x="1082.0" y="560.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_20_di" bpmnElement="Flow_20"><di:waypoint x="900.0" y="585.0" /><di:waypoint x="900.0" y="650.0" /><di:waypoint x="1105.0" y="650.0" /><bpmndi:BPMNLabel><dc:Bounds x="908" y="595" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_21_di" bpmnElement="Flow_21"><di:waypoint x="1215.0" y="650.0" /><di:waypoint x="1262.0" y="650.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_1_di" bpmnElement="Message_1"><di:waypoint x="510.0" y="100.0" /><di:waypoint x="510.0" y="362.0" /><bpmndi:BPMNLabel><dc:Bounds x="517" y="205" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_2_di" bpmnElement="Message_2"><di:waypoint x="370.0" y="100.0" /><di:waypoint x="370.0" y="730" /><bpmndi:BPMNLabel><dc:Bounds x="377" y="640" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_3_di" bpmnElement="Message_3"><di:waypoint x="770.0" y="730" /><di:waypoint x="770.0" y="600.0" /><bpmndi:BPMNLabel><dc:Bounds x="777" y="680" width="40" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_4_di" bpmnElement="Message_4"><di:waypoint x="640.0" y="420.0" /><di:waypoint x="640.0" y="542.0" /><bpmndi:BPMNLabel><dc:Bounds x="647" y="455" width="130" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_5_di" bpmnElement="Message_5"><di:waypoint x="1005" y="520.0" /><di:waypoint x="1005" y="398.0" /><bpmndi:BPMNLabel><dc:Bounds x="925" y="455" width="75" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_6_di" bpmnElement="Message_6"><di:waypoint x="1160" y="610.0" /><di:waypoint x="1160" y="466" /><di:waypoint x="1035" y="466" /><di:waypoint x="1035" y="398.0" /><bpmndi:BPMNLabel><dc:Bounds x="1060" y="472" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_7_di" bpmnElement="Message_7"><di:waypoint x="1340.0" y="272.0" /><di:waypoint x="1340.0" y="168.0" /><bpmndi:BPMNLabel><dc:Bounds x="1270" y="205" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_8_di" bpmnElement="Message_8"><di:waypoint x="1540.0" y="362.0" /><di:waypoint x="1540.0" y="168.0" /><bpmndi:BPMNLabel><dc:Bounds x="1547" y="205" width="75" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>

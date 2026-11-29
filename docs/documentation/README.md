@@ -10,6 +10,7 @@ HomeSplit project documentation in LaTeX, based on the [ZPI documentation templa
 | `references.bib` | bibliography |
 | `figures/` | figures |
 | `figures/bpmn/` | BPMN diagrams: `.bpmn` sources and their PDF exports |
+| `figures/uml/` | UML class diagrams drawn in TikZ, included with `\input` |
 
 ## Building
 
