@@ -10,7 +10,16 @@ import type {
   UpdateShoppingItemRequest,
 } from "@homesplit/contracts";
 import { Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  sql,
+} from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { db, type Executor, readSnapshot } from "@/db";
 import { shoppingItems } from "@/db/schema";
@@ -86,6 +95,20 @@ async function findItem(
   return toShoppingItem(row);
 }
 
+type SkipReason =
+  PurchaseReceiptShoppingItemsResponse["skipped"][number]["reason"];
+
+/**
+ * Why `purchaseMany` didn't mark an item it was asked to. An item it found
+ * still unpurchased after the update was added after the purchase time.
+ */
+function skipReason(item: ShoppingItem | undefined): SkipReason {
+  if (!item) {
+    return "NOT_FOUND";
+  }
+  return item.isPurchased ? "ALREADY_PURCHASED" : "ADDED_LATER";
+}
+
 @Injectable()
 export class ShoppingItemsService {
   list(
@@ -114,6 +137,30 @@ export class ShoppingItemsService {
         totalItems,
       };
     });
+  }
+
+  /**
+   * The household's unpurchased items added by `until`, oldest first, as
+   * the list shows them: what a purchase at that time could have bought.
+   */
+  async unpurchasedAddedBy(
+    householdId: string,
+    until: Date,
+    limit: number
+  ): Promise<UnpurchasedShoppingItem[]> {
+    const rows = await selectItems(db)
+      .where(
+        and(
+          eq(shoppingItems.householdId, householdId),
+          isNull(shoppingItems.purchasedAt),
+          lte(shoppingItems.addedAt, until)
+        )
+      )
+      .orderBy(asc(shoppingItems.addedAt), asc(shoppingItems.id))
+      .limit(limit);
+    return rows
+      .map(toShoppingItem)
+      .filter((item): item is UnpurchasedShoppingItem => !item.isPurchased);
   }
 
   create(
@@ -194,8 +241,9 @@ export class ShoppingItemsService {
    * `purchasedAt`, as `purchase` would, in one update. Only unpurchased items
    * change, and the rows are locked first, so an update that waited on a
    * concurrent purchase sees it and skips the item: each item is purchased
-   * once. Items purchased or gone meanwhile, and
-   * other households' items, are reported as skipped.
+   * once. An item added after `purchasedAt` can't have been bought then, so
+   * it's left alone too. Items purchased or gone meanwhile, items added
+   * later, and other households' items are reported as skipped.
    */
   purchaseMany(
     householdId: string,
@@ -218,7 +266,13 @@ export class ShoppingItemsService {
       const updated = await tx
         .update(shoppingItems)
         .set({ purchasedById, purchasedAt })
-        .where(and(ofHousehold, isNull(shoppingItems.purchasedAt)))
+        .where(
+          and(
+            ofHousehold,
+            isNull(shoppingItems.purchasedAt),
+            lte(shoppingItems.addedAt, purchasedAt)
+          )
+        )
         .returning({ id: shoppingItems.id });
       const rows = await selectItems(tx).where(ofHousehold);
       const found = new Map(rows.map((row) => [row.id, toShoppingItem(row)]));
@@ -231,10 +285,7 @@ export class ShoppingItemsService {
         if (item?.isPurchased && marked.has(itemId)) {
           purchased.push(item);
         } else {
-          skipped.push({
-            itemId,
-            reason: item ? "ALREADY_PURCHASED" : "NOT_FOUND",
-          });
+          skipped.push({ itemId, reason: skipReason(item) });
         }
       }
       return { purchased, skipped };

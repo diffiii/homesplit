@@ -331,12 +331,19 @@ export const ReceiptShoppingMatch = z.object({
   shoppingItem: UnpurchasedShoppingItem,
   receiptItemId: Id,
   confidence: ShoppingMatchConfidence,
+  /**
+   * Whether the receipt bought less than the list asks for, judging by
+   * quantity and unit, such as 500 g against 1 kg. Purchasing marks the
+   * whole item, so clients leave a partial match unselected by default.
+   */
+  partial: z.boolean(),
 });
 export type ReceiptShoppingMatch = z.infer<typeof ReceiptShoppingMatch>;
 
 /**
  * Suggestions only; nothing is saved. Each of the household's unpurchased
- * items appears at most once, in the shopping list's order.
+ * items added by the time the receipt was confirmed appears at most once, in
+ * the shopping list's order.
  */
 export const ReceiptShoppingMatchesResponse = z.object({
   matches: z.array(ReceiptShoppingMatch),
@@ -375,12 +382,15 @@ export type PurchaseReceiptShoppingItemsRequest = z.infer<
 >;
 
 /**
- * Why an item wasn't marked: it was purchased in the meantime, or it isn't
- * one of the household's items any more, such as after being deleted.
+ * Why an item wasn't marked: it was purchased in the meantime, it isn't one
+ * of the household's items any more, such as after being deleted, or it was
+ * added to the list after the receipt was confirmed, so the receipt can't
+ * have bought it.
  */
 export const SkippedShoppingItemReason = z.enum([
   "ALREADY_PURCHASED",
   "NOT_FOUND",
+  "ADDED_LATER",
 ]);
 export type SkippedShoppingItemReason = z.infer<
   typeof SkippedShoppingItemReason

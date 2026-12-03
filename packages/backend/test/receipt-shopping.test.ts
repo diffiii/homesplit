@@ -223,22 +223,33 @@ describe("receipts and the shopping list", () => {
       // Numbered as the prompt lists them: the list in its order, from 1.
       reply({
         matches: [
-          { shoppingItem: 2, receiptItem: 2, confidence: "high" },
-          { shoppingItem: 1, receiptItem: 1, confidence: "medium" },
+          {
+            shoppingItem: 2,
+            receiptItem: 2,
+            confidence: "high",
+            partial: false,
+          },
+          {
+            shoppingItem: 1,
+            receiptItem: 1,
+            confidence: "medium",
+            partial: true,
+          },
         ],
       });
 
       const found = await matches(alice, receipt.id);
 
       expect(
-        found.map(({ shoppingItem, receiptItemId, confidence }) => [
+        found.map(({ shoppingItem, receiptItemId, confidence, partial }) => [
           shoppingItem.id,
           receiptItemId,
           confidence,
+          partial,
         ])
       ).toEqual([
-        [milk.id, mleko?.id, "medium"],
-        [bread.id, receiptBread?.id, "high"],
+        [milk.id, mleko?.id, "medium", true],
+        [bread.id, receiptBread?.id, "high", false],
       ]);
       expect(found[0]?.shoppingItem).toEqual(milk);
 
@@ -288,12 +299,42 @@ describe("receipts and the shopping list", () => {
       const receipt = await confirmedReceipt(alice);
       reply({
         matches: [
-          { shoppingItem: 2, receiptItem: 1, confidence: "high" },
-          { shoppingItem: 1, receiptItem: 9, confidence: "high" },
-          { shoppingItem: 0, receiptItem: 1, confidence: "high" },
-          { shoppingItem: 1.5, receiptItem: 1, confidence: "high" },
-          { shoppingItem: 1, receiptItem: 1, confidence: "low" },
-          { shoppingItem: 1, receiptItem: 2, confidence: "high" },
+          {
+            shoppingItem: 2,
+            receiptItem: 1,
+            confidence: "high",
+            partial: false,
+          },
+          {
+            shoppingItem: 1,
+            receiptItem: 9,
+            confidence: "high",
+            partial: false,
+          },
+          {
+            shoppingItem: 0,
+            receiptItem: 1,
+            confidence: "high",
+            partial: false,
+          },
+          {
+            shoppingItem: 1.5,
+            receiptItem: 1,
+            confidence: "high",
+            partial: false,
+          },
+          {
+            shoppingItem: 1,
+            receiptItem: 1,
+            confidence: "low",
+            partial: false,
+          },
+          {
+            shoppingItem: 1,
+            receiptItem: 2,
+            confidence: "high",
+            partial: false,
+          },
         ],
       });
 
@@ -318,7 +359,38 @@ describe("receipts and the shopping list", () => {
       const milk = await addItem(alice, "milk");
       const receipt = await confirmedReceipt(alice);
       reply({
-        matches: [{ shoppingItem: 1, receiptItem: 1, confidence: "high" }],
+        matches: [
+          {
+            shoppingItem: 1,
+            receiptItem: 1,
+            confidence: "high",
+            partial: false,
+          },
+        ],
+      });
+
+      const found = await matches(alice, receipt.id);
+
+      expect(prompt().shoppingList.map(({ name }) => name)).toEqual(["milk"]);
+      expect(found.map(({ shoppingItem }) => shoppingItem.id)).toEqual([
+        milk.id,
+      ]);
+    });
+
+    it("only offers items added by the time the receipt was confirmed", async () => {
+      const { alice } = await flat();
+      const milk = await addItem(alice, "milk");
+      const receipt = await confirmedReceipt(alice);
+      await addItem(alice, "Coffee");
+      reply({
+        matches: [
+          {
+            shoppingItem: 1,
+            receiptItem: 1,
+            confidence: "high",
+            partial: false,
+          },
+        ],
       });
 
       const found = await matches(alice, receipt.id);
@@ -415,6 +487,24 @@ describe("receipts and the shopping list", () => {
         .get(`${householdPath(bob)}/shopping-items/${theirs.id}`)
         .expect(200);
       expect(ShoppingItem.parse(bobs.body).isPurchased).toBe(false);
+    });
+
+    it("skips items added after the receipt was confirmed", async () => {
+      const { alice } = await flat();
+      const milk = await addItem(alice, "milk");
+      const receipt = await confirmedReceipt(alice);
+      const later = await addItem(alice, "Coffee");
+
+      const result = await purchased(alice, receipt.id, [later.id, milk.id]);
+
+      expect(result.purchased.map(({ id }) => id)).toEqual([milk.id]);
+      expect(result.skipped).toEqual([
+        { itemId: later.id, reason: "ADDED_LATER" },
+      ]);
+      const coffee = await alice.client
+        .get(`${householdPath(alice)}/shopping-items/${later.id}`)
+        .expect(200);
+      expect(ShoppingItem.parse(coffee.body).isPurchased).toBe(false);
     });
 
     it("purchases each item once when two requests race", async () => {
