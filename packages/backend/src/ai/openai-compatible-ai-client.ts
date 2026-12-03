@@ -14,11 +14,13 @@ import {
   aiTimeout,
 } from "./ai-client";
 
-/** Keeps data away from endpoints that train on it, keep it, or ignore the schema. */
+/**
+ * Keeps data away from endpoints that train on it or ignore the schema. No
+ * `zdr`: a BYOK key without zero data retention would match no endpoint.
+ */
 const OPENROUTER_ROUTING = {
   data_collection: "deny",
   require_parameters: true,
-  zdr: true,
 };
 
 export class OpenAiCompatibleAiClient extends AiClient {
