@@ -6,6 +6,7 @@ import { householdRoutes } from "./api/households";
 import { invitationRoutes } from "./api/invitations";
 import { meRoutes } from "./api/me";
 import { receiptConfirmationRoutes } from "./api/receipt-confirmation";
+import { receiptShoppingRoutes } from "./api/receipt-shopping";
 import { receiptRoutes } from "./api/receipts";
 import { shoppingRoutes } from "./api/shopping";
 import { createAuthHandlers } from "./auth";
@@ -25,6 +26,7 @@ export const mockRoutes: MockRoutes = {
   ...attachmentRoutes,
   ...receiptRoutes,
   ...receiptConfirmationRoutes,
+  ...receiptShoppingRoutes,
   ...choreRoutes,
   ...shoppingRoutes,
   ...meRoutes,

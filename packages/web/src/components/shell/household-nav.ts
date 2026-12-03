@@ -61,6 +61,14 @@ export function receiptPath(householdId: string, receiptId: string): string {
   return `${receiptsPath(householdId)}/${receiptId}`;
 }
 
+/** Ticking off the shopping items a confirmed receipt bought. */
+export function receiptShoppingPath(
+  householdId: string,
+  receiptId: string
+): string {
+  return `${receiptPath(householdId, receiptId)}/shopping`;
+}
+
 /** The overview matches only itself; other sections also match their sub-pages. */
 export function isActive(
   pathname: string,

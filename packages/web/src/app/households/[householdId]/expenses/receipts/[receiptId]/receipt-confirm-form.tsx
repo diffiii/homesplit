@@ -12,7 +12,10 @@ import {
   useFeatureEnabled,
   useHousehold,
 } from "@/components/shell/household-context";
-import { householdPath } from "@/components/shell/household-nav";
+import {
+  householdPath,
+  receiptShoppingPath,
+} from "@/components/shell/household-nav";
 import { Button } from "@/components/ui/button";
 import { isApiRequestError } from "@/lib/api/api-error";
 import { api } from "@/lib/api/client";
@@ -101,7 +104,7 @@ function useConfirmForm(receipt: Receipt) {
                 action: {
                   label: "Tick off items",
                   onClick: () =>
-                    router.push(householdPath(householdId, "shopping")),
+                    router.push(receiptShoppingPath(householdId, receipt.id)),
                 },
               }
             : undefined
