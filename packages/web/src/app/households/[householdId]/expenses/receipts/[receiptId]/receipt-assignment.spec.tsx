@@ -268,6 +268,36 @@ describe("ReceiptAssignment", () => {
     expect(item("Pizza")).toHaveTextContent("Unassigned");
   });
 
+  it("gives out no more units than the item has", async () => {
+    const { user } = renderReceipt(ready().id);
+    await screen.findByRole("heading", { name: "Who had what" });
+    const beer = () => item("Beer 0.5 L");
+
+    await user.click(
+      within(whoHad("Beer 0.5 L")).getByRole("button", {
+        name: "Alice Nowak (you)",
+      })
+    );
+    await user.click(
+      within(whoHad("Beer 0.5 L")).getByRole("button", {
+        name: "Bartek Kowalski",
+      })
+    );
+    await user.click(
+      within(beer()).getByRole("button", { name: "One more for you" })
+    );
+
+    expect(beer()).toHaveTextContent("3/3 assigned");
+    expect(
+      within(beer()).getByRole("button", { name: "One more for you" })
+    ).toBeDisabled();
+    expect(
+      within(beer()).getByRole("button", {
+        name: "One more for Bartek Kowalski",
+      })
+    ).toBeDisabled();
+  });
+
   it("assigns the selected items to everyone", async () => {
     const { user } = renderReceipt(ready().id);
     await screen.findByRole("heading", { name: "Who had what" });

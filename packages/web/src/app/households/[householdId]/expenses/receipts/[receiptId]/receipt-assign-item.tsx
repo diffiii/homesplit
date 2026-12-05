@@ -115,7 +115,8 @@ export function AssignItem({
             >
               <UserLabel size="sm" user={user} you={user.id === userId} />
               <UnitStepper
-                max={item.quantity}
+                // Only the units nobody else has, so they never exceed the quantity.
+                max={item.quantity - (assignedUnits(item) - shares)}
                 name={user.id === userId ? "you" : user.name}
                 onChange={(next) => onAssign(setUnits(item, user.id, next))}
                 value={shares}
@@ -148,7 +149,7 @@ function AssignStatus({ item }: { item: ReceiptItem }) {
   ) : null;
 }
 
-/** How many units someone had, from 1 up to the item's quantity. */
+/** How many units someone had, from 1 up to `max`. */
 function UnitStepper({
   value,
   max,
