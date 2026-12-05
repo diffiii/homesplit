@@ -91,7 +91,6 @@ describe("OpenAiCompatibleAiClient", () => {
       provider: {
         data_collection: "deny",
         require_parameters: true,
-        zdr: true,
       },
     });
   });
