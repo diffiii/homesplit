@@ -6,7 +6,7 @@ import type {
   UserSummary,
 } from "@homesplit/contracts";
 import { useMutation } from "@tanstack/react-query";
-import { PencilIcon, UsersIcon } from "lucide-react";
+import { PencilIcon, UsersIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useHousehold } from "@/components/shell/household-context";
@@ -111,6 +111,16 @@ export function ReceiptAssignment({
     }
   };
   const itemIds = new Set(receipt.items.map(({ id }) => id));
+  // Everyone has every item, however it got that way: the button then takes
+  // them all off, as Everyone does on a single item.
+  const everyoneOnEveryItem =
+    receipt.items.length > 0 &&
+    members.length > 0 &&
+    receipt.items.every(({ assignments }) =>
+      members.every((member) =>
+        assignments.some(({ user }) => user.id === member.id)
+      )
+    );
   const selectedIds = [...selected].filter((id) => itemIds.has(id));
 
   return (
@@ -136,7 +146,9 @@ export function ReceiptAssignment({
               save(
                 receipt.items.map(({ id }) => ({
                   itemId: id,
-                  assignees: equalAssignees(members.map((user) => user.id)),
+                  assignees: everyoneOnEveryItem
+                    ? []
+                    : equalAssignees(members.map((user) => user.id)),
                 }))
               )
             }
@@ -144,8 +156,17 @@ export function ReceiptAssignment({
             type="button"
             variant="outline"
           >
-            <UsersIcon aria-hidden data-icon="inline-start" />
-            Split everything equally
+            {everyoneOnEveryItem ? (
+              <>
+                <XIcon aria-hidden data-icon="inline-start" />
+                Clear all assignments
+              </>
+            ) : (
+              <>
+                <UsersIcon aria-hidden data-icon="inline-start" />
+                Split everything equally
+              </>
+            )}
           </Button>
         </div>
         <p className="text-muted-foreground text-sm">
