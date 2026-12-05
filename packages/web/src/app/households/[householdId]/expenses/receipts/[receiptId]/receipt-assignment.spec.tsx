@@ -307,6 +307,79 @@ describe("ReceiptAssignment", () => {
     expect(split()).toHaveTextContent(`Unassigned${pln(0)}`);
   });
 
+  it("takes everything back with the same button", async () => {
+    const { user } = renderReceipt(ready().id);
+    await screen.findByRole("heading", { name: "Who had what" });
+
+    await user.click(
+      screen.getByRole("button", { name: "Split everything equally" })
+    );
+    await waitFor(() => expect(confirmButton()).toBeEnabled());
+
+    await user.click(
+      screen.getByRole("button", { name: "Clear all assignments" })
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Split everything equally" })
+    ).toBeVisible();
+    expect(item("Pizza")).toHaveTextContent("Unassigned");
+    expect(item("Beer 0.5 L")).toHaveTextContent("0/3 assigned");
+    await waitFor(() =>
+      expect(
+        ready().items.map(({ assignments }) => assignments.length)
+      ).toEqual([0, 0])
+    );
+    await waitFor(() =>
+      expect(split()).toHaveTextContent(`Unassigned${pln(4497)}`)
+    );
+    expect(confirmButton()).toBeDisabled();
+  });
+
+  it("offers to clear once everyone has every item, item by item", async () => {
+    const { user } = renderReceipt(ready().id);
+    await screen.findByRole("heading", { name: "Who had what" });
+
+    await user.click(
+      within(whoHad("Pizza")).getByRole("button", { name: "Everyone" })
+    );
+    // Only some items are everyone's, so it still splits rather than clears.
+    expect(
+      screen.getByRole("button", { name: "Split everything equally" })
+    ).toBeVisible();
+
+    await user.click(
+      within(whoHad("Beer 0.5 L")).getByRole("button", { name: "Everyone" })
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Clear all assignments" })
+    ).toBeVisible();
+  });
+
+  it("splits the rest equally when only some items are assigned", async () => {
+    const { user } = renderReceipt(ready().id);
+    await screen.findByRole("heading", { name: "Who had what" });
+    await user.click(
+      within(whoHad("Pizza")).getByRole("button", {
+        name: "Alice Nowak (you)",
+      })
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Split everything equally" })
+    );
+
+    await waitFor(() =>
+      expect(
+        ready().items.map(({ assignments }) => assignments.length)
+      ).toEqual([3, 3])
+    );
+    expect(
+      screen.getByRole("button", { name: "Clear all assignments" })
+    ).toBeVisible();
+  });
+
   it("keeps the expense until items that don't add up are fixed", async () => {
     const { user } = renderReceipt(mismatched().id);
 
