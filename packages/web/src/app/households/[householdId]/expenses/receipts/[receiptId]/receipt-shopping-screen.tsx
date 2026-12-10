@@ -26,6 +26,8 @@ import { PageHeader } from "@/components/page-header";
 import { QueryState } from "@/components/query-state";
 import {
   useFeatureEnabled,
+  useFreshAiStatus,
+  useHousehold,
   useHouseholdId,
 } from "@/components/shell/household-context";
 import { householdPath, receiptPath } from "@/components/shell/household-nav";
@@ -34,6 +36,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
+import { formatAiReset, isAiLimitReached } from "@/lib/ai";
 import { api } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/error-message";
 import { invalidate } from "@/lib/api/queries";
@@ -140,7 +143,10 @@ function ReviewForm({
   receipt: Receipt;
 }) {
   const householdId = useHouseholdId();
-  const ai = useFeatureEnabled("ai");
+  const { features } = useHousehold();
+  const status = useFreshAiStatus();
+  // Without AI, or without requests left today, the list is picked by hand.
+  const ai = features.ai && status.available && !isAiLimitReached(status);
   const list = useQuery(shoppingListQuery(householdId, { poll: false }));
   const [done, setDone] = useState<Purchase | null>(null);
   // Off once the purchase is done, so dropping the suggestions doesn't ask again.
@@ -148,6 +154,13 @@ function ReviewForm({
     ...matchesQuery(householdId, receipt.id),
     enabled: ai && done === null,
   });
+  let noSuggestions = "AI is off, so there are no suggestions.";
+  if (!status.available) {
+    noSuggestions =
+      "AI isn't set up on this server, so there are no suggestions.";
+  } else if (features.ai) {
+    noSuggestions = `The household has used all of today's AI requests, so there are no suggestions. More are available ${formatAiReset(status.resetsAt)}.`;
+  }
 
   return (
     <QueryState
@@ -173,6 +186,7 @@ function ReviewForm({
           <Picker
             eligible={eligible}
             matches={eligibleMatches(suggestions.data?.matches ?? [], eligible)}
+            noSuggestions={noSuggestions}
             onPurchased={setDone}
             receipt={receipt}
             suggestions={ai ? suggestions : null}
@@ -193,9 +207,11 @@ interface Purchase {
 interface PickerProps {
   eligible: UnpurchasedShoppingItem[];
   matches: ReceiptShoppingMatch[];
+  /** Why there are no suggestions, while `suggestions` is `null`. */
+  noSuggestions: string;
   onPurchased: (purchase: Purchase) => void;
   receipt: Receipt;
-  /** The suggestion query, or `null` while AI is off. */
+  /** The suggestion query, or `null` while AI is off, unavailable, or used up. */
   suggestions: { error: Error | null; isPending: boolean } | null;
 }
 
@@ -205,6 +221,7 @@ function Picker({
   matches,
   receipt,
   suggestions,
+  noSuggestions,
   onPurchased,
 }: PickerProps) {
   const householdId = useHouseholdId();
@@ -274,8 +291,7 @@ function Picker({
         <Alert>
           <SparklesIcon aria-hidden />
           <AlertDescription>
-            AI is off, so there are no suggestions. Pick what the receipt
-            bought.
+            {noSuggestions} Pick what the receipt bought.
           </AlertDescription>
         </Alert>
       )}

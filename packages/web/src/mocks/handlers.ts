@@ -1,4 +1,5 @@
 import type { HttpHandler } from "msw";
+import { aiRoutes } from "./api/ai";
 import { attachmentRoutes, createThumbnailHandler } from "./api/attachments";
 import { choreRoutes } from "./api/chores";
 import { expenseRoutes } from "./api/expenses";
@@ -21,6 +22,7 @@ import {
 /** Every mocked application route, by endpoint name. */
 export const mockRoutes: MockRoutes = {
   ...householdRoutes,
+  ...aiRoutes,
   ...invitationRoutes,
   ...expenseRoutes,
   ...attachmentRoutes,

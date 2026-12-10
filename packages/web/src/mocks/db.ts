@@ -196,8 +196,24 @@ export interface MockFriendRequest {
   toId: string;
 }
 
+/** One household's AI requests on one UTC day, like `ai_usage`. */
+export interface MockAiUsage {
+  day: string;
+  householdId: string;
+  requests: number;
+}
+
+/** The server's AI setup, which the backend takes from its environment. */
+export interface MockAi {
+  /** Whether a provider is configured; without one, AI answers 503 `AI_UNAVAILABLE`. */
+  available: boolean;
+  dailyRequestLimit: number;
+  usage: MockAiUsage[];
+}
+
 /** Everything the mocks know, as plain JSON, so the browser can persist it. */
 export interface MockState {
+  ai: MockAi;
   attachments: MockAttachment[];
   categories: ExpenseCategory[];
   chores: MockChore[];

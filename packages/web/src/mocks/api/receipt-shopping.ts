@@ -6,13 +6,13 @@ import type {
 } from "@homesplit/contracts";
 import type {
   MockDb,
-  MockHousehold,
   MockReceipt,
   MockReceiptItem,
   MockShoppingItem,
 } from "../db";
-import { conflict, MockApiError } from "../errors";
+import { conflict } from "../errors";
 import type { MockRoutes } from "../routes";
+import { assertAiAvailable, consumeAiRequest } from "./ai";
 import { asc, findInHousehold, sortBy } from "./shared";
 import { renderShoppingItem } from "./shopping";
 
@@ -49,18 +49,6 @@ function confidenceOf(
   return words.some((word) => wanted.has(TRANSLATIONS[word] ?? ""))
     ? "medium"
     : null;
-}
-
-/** Like `AiService`: 403 while the household's `ai` module is off. */
-function assertAiEnabled(household: MockHousehold): void {
-  if (!household.features.ai) {
-    throw new MockApiError(
-      403,
-      "MODULE_DISABLED",
-      "The ai module is disabled",
-      { module: "ai" }
-    );
-  }
 }
 
 function assertConfirmed(
@@ -134,7 +122,15 @@ export const receiptShoppingRoutes: MockRoutes = {
         params.receiptId
       );
       assertConfirmed(receipt);
-      assertAiEnabled(household);
+      assertAiAvailable(db, household);
+      // Like the backend, nothing to match uses no request.
+      if (
+        candidates(db, household.id, receipt.confirmedAt).length === 0 ||
+        receipt.items.length === 0
+      ) {
+        return { matches: [] };
+      }
+      consumeAiRequest(db, household);
       return { matches: suggest(db, receipt) };
     },
   },

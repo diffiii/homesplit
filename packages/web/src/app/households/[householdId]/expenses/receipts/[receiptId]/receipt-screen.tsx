@@ -23,6 +23,8 @@ import { PageHeader } from "@/components/page-header";
 import { QueryState } from "@/components/query-state";
 import {
   useFeatureEnabled,
+  useFreshAiStatus,
+  useHousehold,
   useHouseholdId,
   useUserName,
 } from "@/components/shell/household-context";
@@ -34,6 +36,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { aiLimitMessage, isAiLimitReached } from "@/lib/ai";
 import { isApiRequestError } from "@/lib/api/api-error";
 import { api } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/error-message";
@@ -203,7 +206,25 @@ function FailedState({
 }) {
   const householdId = useHouseholdId();
   const queryClient = useQueryClient();
-  const ai = useFeatureEnabled("ai");
+  const { features } = useHousehold();
+  // Fresh, so a read that just used up the limit doesn't offer another try.
+  const status = useFreshAiStatus();
+  const limited = isAiLimitReached(status);
+  // Trying again only works with AI on, configured, and requests left today.
+  const retryable = features.ai && status.available && !limited;
+  const failure =
+    receipt.failureCode === "AI_LIMIT_EXCEEDED" && limited
+      ? aiLimitMessage(status.resetsAt)
+      : failureMessage(receipt.failureCode);
+  // Why trying again is off, unless the failure already says so.
+  let blocked = "";
+  if (!features.ai && receipt.failureCode !== "MODULE_DISABLED") {
+    blocked = "AI is turned off for this household, so it can't be read again.";
+  } else if (!status.available && receipt.failureCode !== "AI_UNAVAILABLE") {
+    blocked = "AI isn't set up on this server, so it can't be read again.";
+  } else if (limited && receipt.failureCode !== "AI_LIMIT_EXCEEDED") {
+    blocked = aiLimitMessage(status.resetsAt);
+  }
   const [byHand, setByHand] = useState(false);
   const retry = useMutation({
     mutationFn: () =>
@@ -225,8 +246,15 @@ function FailedState({
         <CircleAlertIcon aria-hidden />
         <AlertTitle>Couldn't read this receipt</AlertTitle>
         <AlertDescription>
-          {failureMessage(receipt.failureCode)} Try again, or fill it in by
-          hand.
+          {[
+            failure,
+            blocked,
+            retryable
+              ? "Try again, or fill it in by hand."
+              : "Fill it in by hand.",
+          ]
+            .filter(Boolean)
+            .join(" ")}
         </AlertDescription>
       </Alert>
       {retry.isError ? (
@@ -237,7 +265,7 @@ function FailedState({
       {editable ? (
         <div className="flex flex-wrap gap-2">
           <Button
-            disabled={!ai || retry.isPending}
+            disabled={!retryable || retry.isPending}
             onClick={() => retry.mutate()}
             type="button"
           >

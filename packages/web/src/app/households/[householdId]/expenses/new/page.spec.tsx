@@ -5,6 +5,7 @@ import { HouseholdShell } from "@/components/shell/household-shell";
 import { queryKeys } from "@/lib/api/query-keys";
 import { todayIsoDate } from "@/lib/dates";
 import { rememberExpenseCurrency } from "@/lib/recent-currencies";
+import { exhaustAiRequests } from "@/mocks/api/ai";
 import { expectNoAxeViolations } from "@/test/axe";
 import { db, server } from "@/test/mock-server";
 import { router } from "@/test/navigation";
@@ -801,6 +802,66 @@ describe("NewExpensePage", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
+    it("says to pick a category once the household's AI requests run out", async () => {
+      enableAi();
+      const asked = suggestionRequests();
+      exhaustAiRequests(db, flat().id);
+      // The status loaded before the limit ran out, as when another member used it up.
+      server.use(
+        http.get("*/ai", () =>
+          HttpResponse.json({
+            available: true,
+            dailyRequestLimit: 50,
+            requestsToday: 49,
+            resetsAt: new Date(Date.now() + 3_600_000).toISOString(),
+          })
+        )
+      );
+      const { user } = renderForm();
+      const name = await screen.findByLabelText("Name");
+
+      await user.type(name, "Pizza");
+      expect(
+        await screen.findByText(
+          "Today's AI requests are used up, so pick a category yourself.",
+          {},
+          SETTLED
+        )
+      ).toBeVisible();
+      await user.clear(name);
+      await user.type(name, "Taxi home");
+      await settle();
+
+      expect(asked).toEqual(["Pizza"]);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("doesn't ask once the status says the limit is used up", async () => {
+      enableAi();
+      exhaustAiRequests(db, flat().id);
+      const asked = suggestionRequests();
+      const { user } = renderForm();
+
+      await user.type(await screen.findByLabelText("Name"), "Pizza");
+      expect(
+        screen.getByText(
+          "Today's AI requests are used up, so pick a category yourself."
+        )
+      ).toBeVisible();
+      await settle();
+      expect(asked).toEqual([]);
+    });
+
+    it("doesn't ask while the server has no AI provider", async () => {
+      enableAi();
+      db.state.ai.available = false;
+      const asked = suggestionRequests();
+      const { user } = renderForm();
+      await user.type(await screen.findByLabelText("Name"), "Pizza");
+      await settle();
+      expect(asked).toEqual([]);
+    });
+
     it("doesn't ask while the AI module is off", async () => {
       const asked = suggestionRequests();
       const { user } = renderForm();
@@ -838,6 +899,31 @@ describe("NewExpensePage", () => {
       await screen.findByRole("dialog", { name: "Scan a receipt" })
     ).toBeVisible();
     await expectNoAxeViolations(document.body, AXE_OPTIONS);
+  });
+
+  it("hides scanning while the server has no AI provider", async () => {
+    flat().features.ai = true;
+    db.state.ai.available = false;
+    renderForm();
+
+    await screen.findByLabelText("Date");
+    expect(
+      screen.queryByRole("button", { name: "Scan receipt" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("says when scanning works again once the AI requests are used up", async () => {
+    flat().features.ai = true;
+    exhaustAiRequests(db, flat().id);
+    renderForm();
+
+    expect(
+      await screen.findByText(
+        "Today's AI requests are used up, so scanning works again",
+        { exact: false }
+      )
+    ).toHaveTextContent("Fill the expense in below.");
+    expect(screen.getByRole("button", { name: "Scan receipt" })).toBeDisabled();
   });
 
   it("shows the module as off instead of the form", async () => {

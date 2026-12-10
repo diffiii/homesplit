@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { HouseholdShell } from "@/components/shell/household-shell";
 import { formatMoney } from "@/lib/money";
+import { exhaustAiRequests } from "@/mocks/api/ai";
 import type { MockReceipt } from "@/mocks/db";
 import { expectNoAxeViolations } from "@/test/axe";
 import { db, server } from "@/test/mock-server";
@@ -28,6 +29,8 @@ const draft = (): MockReceipt => {
   }
   return found;
 };
+
+const FILL_BY_HAND = /\. Fill it in by hand\.$/u;
 
 const failed = (): MockReceipt => {
   const found = db.state.receipts.find(({ status }) => status === "failed");
@@ -183,7 +186,7 @@ describe("ReceiptScreen", () => {
 
     expect(
       await screen.findByText(
-        "The household has used up today's AI requests. You can try again tomorrow. Try again, or fill it in by hand."
+        "The household had used all of that day's AI requests when it was scanned. AI is turned off for this household, so it can't be read again. Fill it in by hand."
       )
     ).toBeVisible();
     // AI is off in this household, so reading again can't work.
@@ -204,6 +207,51 @@ describe("ReceiptScreen", () => {
       failureCode: null,
       items: [expect.objectContaining({ name: "Water", totalCents: 299 })],
     });
+  });
+
+  it("says when the AI requests come back, without a retry until then", async () => {
+    flat().features.ai = true;
+    exhaustAiRequests(db, flat().id);
+    renderReceipt(failed().id);
+
+    expect(
+      await screen.findByText(
+        "The household has used all of today's AI requests. More are available",
+        { exact: false }
+      )
+    ).toHaveTextContent(FILL_BY_HAND);
+    expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Fill in by hand" })
+    ).toBeEnabled();
+  });
+
+  it("asks for the AI usage again, so a read that just used it up isn't retried", async () => {
+    flat().features.ai = true;
+    exhaustAiRequests(db, flat().id);
+    // The shell's status is from before the household's last request.
+    server.use(
+      http.get(
+        "*/api/households/:householdId/ai",
+        () =>
+          HttpResponse.json({
+            available: true,
+            dailyRequestLimit: 50,
+            requestsToday: 0,
+            resetsAt: new Date(Date.now() + 3_600_000).toISOString(),
+          }),
+        { once: true }
+      )
+    );
+    renderReceipt(failed().id);
+
+    expect(
+      await screen.findByText(
+        "The household has used all of today's AI requests. More are available",
+        { exact: false }
+      )
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled();
   });
 
   it("reads a failed receipt again", async () => {

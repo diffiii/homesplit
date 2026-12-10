@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { HouseholdShell } from "@/components/shell/household-shell";
+import { exhaustAiRequests } from "@/mocks/api/ai";
 import { expectNoAxeViolations } from "@/test/axe";
 import { db } from "@/test/mock-server";
 import { router } from "@/test/navigation";
@@ -77,6 +78,37 @@ describe("ReceiptsScreen", () => {
 
     expect(await screen.findByText("Scanning needs AI")).toBeVisible();
     expect(screen.getByRole("button", { name: "Scan receipt" })).toBeDisabled();
+  });
+
+  it("says scanning needs AI while the server has no AI provider", async () => {
+    flat().features.ai = true;
+    db.state.ai.available = false;
+    renderReceipts();
+
+    expect(
+      await screen.findByText("AI isn't set up on this HomeSplit server.", {
+        exact: false,
+      })
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Scan receipt" })).toBeDisabled();
+    expect(
+      screen.getByRole("link", { name: "add an expense by hand" })
+    ).toHaveAttribute("href", `/households/${flat().id}/expenses/new`);
+  });
+
+  it("points to adding the expense by hand once the AI requests are used up", async () => {
+    flat().features.ai = true;
+    exhaustAiRequests(db, flat().id);
+    renderReceipts();
+
+    expect(
+      await screen.findByText("Today's AI requests are used up")
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Scan receipt" })).toBeDisabled();
+    expect(
+      screen.getByRole("link", { name: "add an expense by hand" })
+    ).toBeVisible();
+    await expectNoAxeViolations(document.body, AXE_OPTIONS);
   });
 
   it("scans an uploaded file and opens the receipt while it's read", async () => {

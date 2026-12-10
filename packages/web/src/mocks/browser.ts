@@ -1,5 +1,6 @@
 import { setupWorker } from "msw/browser";
 import type { HouseholdRole } from "@/lib/api/auth-client";
+import { exhaustAiRequests } from "./api/ai";
 import { MockDb } from "./db";
 import { createHandlers } from "./handlers";
 import { DEFAULT_NETWORK, type MockNetwork } from "./routes";
@@ -63,10 +64,15 @@ function describeUsers(db: MockDb): MockUserInfo[] {
 }
 
 export interface MockControls {
+  /** Whether the server has an AI provider configured. */
+  aiAvailable: boolean;
+  /** Uses up today's AI requests in every household, to try the limit. */
+  exhaustAiRequests: () => void;
   network: MockNetwork;
   scenario: ScenarioName;
   scenarios: { description: string; label: string; name: ScenarioName }[];
   sessionUserId: string | null;
+  setAiAvailable: (available: boolean) => void;
   setNetwork: (network: MockNetwork) => void;
   /** Sign in as a mock user, or sign out with `null`. */
   signInAs: (userId: string | null) => void;
@@ -113,6 +119,9 @@ async function start(): Promise<MockControls> {
   );
 
   return {
+    get aiAvailable() {
+      return db.state.ai.available;
+    },
     get network() {
       return network;
     },
@@ -131,6 +140,16 @@ async function start(): Promise<MockControls> {
     },
     get users() {
       return describeUsers(db);
+    },
+    setAiAvailable: (available) => {
+      db.state.ai.available = available;
+      db.changed();
+    },
+    exhaustAiRequests: () => {
+      for (const { id } of db.state.households) {
+        exhaustAiRequests(db, id);
+      }
+      db.changed();
     },
     setNetwork: (next) => {
       network = next;

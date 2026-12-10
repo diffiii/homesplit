@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { InfoIcon, Loader2Icon, SparklesIcon } from "lucide-react";
 import {
   type ReactNode,
@@ -10,6 +10,12 @@ import {
   useState,
 } from "react";
 import { useHousehold } from "@/components/shell/household-context";
+import {
+  aiLimitResetsAt,
+  isAiLimitReached,
+  isAiStatusError,
+  refreshAiStatus,
+} from "@/lib/ai";
 import { isApiRequestError } from "@/lib/api/api-error";
 import { api } from "@/lib/api/client";
 import { endpointQuery } from "@/lib/api/queries";
@@ -40,21 +46,29 @@ interface CategorySuggestion {
 }
 
 /**
- * Fills the expense's category from its name while the `ai` module is on.
+ * Fills the expense's category from its name while AI is on and available.
  * It asks once the name has changed and then stayed the same for
  * `SUGGESTION_DELAY_MS`, at most once per distinct name, and fills only a
  * `high` confidence answer, only until the member picks a category. A later
  * answer replaces an earlier one; a name without one keeps the category and
- * the hint says there's no suggestion for this one. Failures are silent.
+ * the hint says there's no suggestion for this one. Once the household's AI
+ * requests for the day are used up, it stops asking and the hint says so;
+ * other failures are silent.
  */
 export function useCategorySuggestion({
   name,
   initial,
   apply,
 }: CategorySuggestionOptions): CategorySuggestion {
-  const { household, features } = useHousehold();
+  const { household, features, ai } = useHousehold();
   const householdId = household.id;
-  const enabled = features.expenses && features.ai;
+  const queryClient = useQueryClient();
+  /** When the limit an answer ran into ends, so a form left open past it asks again. */
+  const [limitHitUntil, setLimitHitUntil] = useState<string | null>(null);
+  const limited =
+    isAiLimitReached(ai) ||
+    (limitHitUntil !== null && Date.now() < Date.parse(limitHitUntil));
+  const enabled = features.expenses && features.ai && ai.available && !limited;
   const categories = useQuery(
     endpointQuery("listExpenseCategories", { params: { householdId } })
   );
@@ -87,6 +101,15 @@ export function useCategorySuggestion({
       (error: unknown) => {
         if (isApiRequestError(error) && STOP_STATUSES.has(error.status)) {
           stopped.current = true;
+        }
+        if (isApiRequestError(error) && error.code === "AI_LIMIT_EXCEEDED") {
+          setLimitHitUntil(
+            aiLimitResetsAt(error) ??
+              new Date(Date.now() + 3_600_000).toISOString()
+          );
+        }
+        if (isAiStatusError(error)) {
+          refreshAiStatus(queryClient, householdId);
         }
         return null;
       }
@@ -148,7 +171,22 @@ export function useCategorySuggestion({
   } else if (suggested && answered === shown) {
     announcement = `${NO_SUGGESTION} ${suggested.name} is from an earlier name.`;
   }
-  if (loading) {
+  if (
+    limited &&
+    !suggested &&
+    features.ai &&
+    ai.available &&
+    !picked.current &&
+    shown.length >= MIN_NAME_LENGTH &&
+    shown !== initialName
+  ) {
+    hint = (
+      <span className="flex items-start gap-1.5">
+        <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+        Today's AI requests are used up, so pick a category yourself.
+      </span>
+    );
+  } else if (loading) {
     hint = (
       <span className="flex items-center gap-1.5">
         <Loader2Icon aria-hidden className="size-4 animate-spin" />

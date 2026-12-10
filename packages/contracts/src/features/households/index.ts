@@ -78,3 +78,17 @@ export const UpdateHouseholdFeaturesRequest = HouseholdFeatures.partial();
 export type UpdateHouseholdFeaturesRequest = z.infer<
   typeof UpdateHouseholdFeaturesRequest
 >;
+
+/**
+ * Whether the household can use AI right now, for clients to show AI features
+ * only when they'd work: `available` is false while the server has no AI
+ * provider configured, whatever the `ai` flag says. The usage is the
+ * household's for the current UTC day, which ends at `resetsAt`.
+ */
+export const AiStatus = z.object({
+  available: z.boolean(),
+  dailyRequestLimit: z.number().int().positive(),
+  requestsToday: z.number().int().nonnegative(),
+  resetsAt: IsoDateTime,
+});
+export type AiStatus = z.infer<typeof AiStatus>;

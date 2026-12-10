@@ -26,6 +26,7 @@ import {
   notFound,
 } from "../errors";
 import { hasRole, type MockRoutes } from "../routes";
+import { assertAiAvailable, consumeAiRequest } from "./ai";
 import { listBalances, suggestSettlements } from "./ledger";
 import {
   asc,
@@ -273,18 +274,15 @@ export const expenseRoutes: MockRoutes = {
     module: "expenses",
     // Only the text is looked at: the mocks don't read attachments.
     resolve: ({ db, household, body }) => {
-      if (!household.features.ai) {
-        throw new MockApiError(
-          403,
-          "MODULE_DISABLED",
-          "The ai module is disabled",
-          { module: "ai" }
-        );
-      }
+      assertAiAvailable(db, household);
       const text = `${body.name ?? ""} ${body.description ?? ""}`.toLowerCase();
       const categories = db.state.categories.filter(
         ({ householdId }) => householdId === household.id
       );
+      if (categories.length === 0) {
+        return { suggestion: null };
+      }
+      consumeAiRequest(db, household);
       const match = categories.find(({ name }) => {
         const key = name.toLowerCase();
         return (

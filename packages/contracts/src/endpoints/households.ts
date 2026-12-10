@@ -1,4 +1,5 @@
 import {
+  AiStatus,
   HouseholdFeatures,
   HouseholdIdParams,
   UpdateHouseholdFeaturesRequest,
@@ -13,6 +14,14 @@ export const householdEndpoints = {
     params: HouseholdIdParams,
     status: 204,
     response: null,
+  },
+  /** Reads the configuration and the usage; never calls the provider or counts as a request. */
+  getAiStatus: {
+    method: "GET",
+    path: `${HOUSEHOLD}/ai`,
+    params: HouseholdIdParams,
+    status: 200,
+    response: AiStatus,
   },
   getHouseholdFeatures: {
     method: "GET",

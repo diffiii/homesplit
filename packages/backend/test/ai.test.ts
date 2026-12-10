@@ -1,6 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { AiService } from "@/ai/ai.service";
 import { AiClient, aiTimeout } from "@/ai/ai-client";
 import { FakeAiClient } from "@/ai/fake-ai-client";
 import { db } from "@/db";
@@ -156,6 +157,64 @@ describe("AI provider", () => {
       );
       expect(statuses.filter((status) => status === 429)).toHaveLength(3);
       expect(await usage(alice)).toBe(DAILY_LIMIT);
+    });
+  });
+
+  describe("status", () => {
+    const status = ({ client, household }: Member) =>
+      client.get(`/api/households/${household.id}/ai`).expect(200);
+
+    const midnight = () => {
+      const next = new Date(`${today()}T00:00:00Z`);
+      next.setUTCDate(next.getUTCDate() + 1);
+      return next.toISOString();
+    };
+
+    it("reports today's usage without calling the provider", async () => {
+      const alice = await setup();
+      await ask(alice).expect(200);
+
+      const response = await status(alice);
+
+      expect(response.body).toEqual({
+        available: true,
+        dailyRequestLimit: DAILY_LIMIT,
+        requestsToday: 1,
+        resetsAt: midnight(),
+      });
+      expect(fake.requests).toHaveLength(1);
+      expect(await usage(alice)).toBe(1);
+    });
+
+    it("answers members while the household hasn't opted in", async () => {
+      const alice = await setup({ optIn: false });
+      await db.insert(aiUsage).values({
+        organizationId: alice.household.id,
+        day: "2000-01-01",
+        requests: DAILY_LIMIT,
+      });
+
+      expect((await status(alice)).body).toMatchObject({
+        available: true,
+        requestsToday: 0,
+      });
+    });
+
+    it("reports AI as unavailable without a provider", async () => {
+      const alice = await setup();
+
+      await expect(
+        new AiService(null).status(alice.household.id)
+      ).resolves.toMatchObject({ available: false, requestsToday: 0 });
+    });
+
+    it("answers 404 outside the household", async () => {
+      const alice = await setup();
+      const bob = await createUser(app, "Bob");
+
+      await bob.client
+        .get(`/api/households/${alice.household.id}/ai`)
+        .expect(404);
     });
   });
 });

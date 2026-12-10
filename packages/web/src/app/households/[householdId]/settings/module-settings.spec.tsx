@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { HouseholdShell } from "@/components/shell/household-shell";
+import { exhaustAiRequests } from "@/mocks/api/ai";
 import { expectNoAxeViolations } from "@/test/axe";
 import { db } from "@/test/mock-server";
 import { renderWithProviders } from "@/test/render";
@@ -80,8 +81,16 @@ describe("ModuleSettings", () => {
     const ai = await screen.findByRole("switch", { name: "AI" });
     expect(ai).not.toBeChecked();
     expect(ai).toHaveAccessibleDescription(
-      expect.stringContaining("sent to an AI provider")
+      expect.stringContaining(
+        "HomeSplit sends Anthropic, the company that makes the Claude models, only what each task needs: receipt photos"
+      )
     );
+    expect(ai).toHaveAccessibleDescription(
+      expect.stringContaining("never sends names, email addresses, or IDs")
+    );
+    expect(
+      screen.getByRole("link", { name: "How AI uses your data" })
+    ).toHaveAttribute("href", "/privacy#ai-heading");
 
     await user.click(ai);
 
@@ -89,6 +98,59 @@ describe("ModuleSettings", () => {
       await screen.findByRole("switch", { name: "AI", checked: true })
     ).toBeEnabled();
     expect(household("Flat on Piękna").features.ai).toBe(true);
+    expect(
+      await screen.findByText(
+        "0 of 50 AI requests used today. The count starts again",
+        { exact: false }
+      )
+    ).toBeVisible();
+  });
+
+  it("keeps AI off while the server has no AI provider", async () => {
+    db.state.ai.available = false;
+    renderSettings(household("Flat on Piękna").id);
+
+    const ai = await screen.findByRole("switch", { name: "AI" });
+    expect(ai).not.toBeChecked();
+    expect(ai).toHaveAttribute("aria-disabled", "true");
+    expect(ai).toHaveAccessibleDescription(
+      expect.stringContaining(
+        "AI isn't set up on this HomeSplit server, so it can't be turned on."
+      )
+    );
+  });
+
+  it("lets an owner turn AI off even while the server has no provider", async () => {
+    const flat = household("Flat on Piękna");
+    flat.features.ai = true;
+    db.state.ai.available = false;
+    const { user } = renderSettings(flat.id);
+
+    const ai = await screen.findByRole("switch", { name: "AI" });
+    expect(ai).toHaveAccessibleDescription(
+      expect.stringContaining("so AI features are hidden until it is")
+    );
+
+    await user.click(ai);
+
+    expect(
+      await screen.findByRole("switch", { name: "AI", checked: false })
+    ).toHaveAttribute("aria-disabled", "true");
+    expect(household("Flat on Piękna").features.ai).toBe(false);
+  });
+
+  it("says when the daily AI limit is used up", async () => {
+    const flat = household("Flat on Piękna");
+    flat.features.ai = true;
+    exhaustAiRequests(db, flat.id);
+    renderSettings(flat.id);
+
+    expect(
+      await screen.findByText(
+        "All 50 of today's AI requests are used. More are available",
+        { exact: false }
+      )
+    ).toHaveTextContent("until then, fill things in by hand.");
   });
 
   it("shows members which modules are on without letting them change it", async () => {

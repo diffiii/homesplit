@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { IsoDateTime } from "./datetime";
 
 /**
  * The error codes the backend's AI layer answers with: `ai` turned off, no
@@ -18,3 +19,10 @@ export const AI_ERROR_CODES = [
 
 export const AiErrorCode = z.enum(AI_ERROR_CODES);
 export type AiErrorCode = z.infer<typeof AiErrorCode>;
+
+/** `details` of `AI_LIMIT_EXCEEDED`: the daily limit and when the next UTC day starts. */
+export const AiLimitDetails = z.object({
+  limit: z.number().int().positive(),
+  resetsAt: IsoDateTime,
+});
+export type AiLimitDetails = z.infer<typeof AiLimitDetails>;

@@ -6,13 +6,13 @@ import type {
 import { todayIsoDate } from "@/lib/dates";
 import {
   type MockDb,
-  type MockHousehold,
   type MockReceipt,
   type MockReceiptItem,
   now,
 } from "../db";
-import { conflict, invalidReference, MockApiError } from "../errors";
+import { conflict, invalidReference } from "../errors";
 import type { MockRoutes } from "../routes";
+import { assertAiAvailable, tryAiRequest } from "./ai";
 import {
   asc,
   desc,
@@ -53,30 +53,20 @@ const SAMPLE_DRAFT = {
   ],
 };
 
-/** Like `AiService`: 403 while the household's `ai` module is off. */
-function assertAiEnabled(household: MockHousehold): void {
-  if (!household.features.ai) {
-    throw new MockApiError(
-      403,
-      "MODULE_DISABLED",
-      "The ai module is disabled",
-      { module: "ai" }
-    );
-  }
-}
-
 /**
  * Finishes a `processing` receipt the first time it's fetched after a scan
  * or a retry, alone or in the list, as if the model had answered by then:
- * the sample draft, or `MODULE_DISABLED` when `ai` was turned off in the
- * meantime. Screens get the `processing` receipt from the scan or retry
+ * the sample draft, or the AI error, such as `MODULE_DISABLED` when `ai` was
+ * turned off in the meantime or `AI_LIMIT_EXCEEDED` past the daily limit. Screens get the `processing` receipt from the scan or retry
  * itself, so they still show the wait.
  */
 function finishReading(db: MockDb, receipt: MockReceipt): void {
   if (receipt.status !== "processing") {
     return;
   }
-  if (db.household(receipt.householdId)?.features.ai) {
+  const household = db.household(receipt.householdId);
+  const failure = household ? tryAiRequest(db, household) : "MODULE_DISABLED";
+  if (failure === null) {
     Object.assign(receipt, {
       ...SAMPLE_DRAFT,
       status: "ready",
@@ -91,7 +81,7 @@ function finishReading(db: MockDb, receipt: MockReceipt): void {
     });
   } else {
     receipt.status = "failed";
-    receipt.failureCode = "MODULE_DISABLED";
+    receipt.failureCode = failure;
   }
   receipt.updatedAt = now();
   // A read is a GET, which the routes don't save after.
@@ -209,7 +199,7 @@ export const receiptRoutes: MockRoutes = {
           { path: ["attachmentId"], message: "Unknown attachment" },
         ]);
       }
-      assertAiEnabled(household);
+      assertAiAvailable(db, household);
       const createdAt = now();
       const receipt: MockReceipt = {
         id: crypto.randomUUID(),
@@ -302,7 +292,7 @@ export const receiptRoutes: MockRoutes = {
           "Only a failed receipt is retried"
         );
       }
-      assertAiEnabled(household);
+      assertAiAvailable(db, household);
       Object.assign(receipt, {
         status: "processing",
         failureCode: null,
