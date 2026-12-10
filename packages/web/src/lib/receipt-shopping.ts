@@ -28,6 +28,18 @@ export function eligibleItems(
     );
 }
 
+/**
+ * The suggestions still on the list to tick off. They're asked once per
+ * visit, so items bought or deleted since are dropped from them.
+ */
+export function eligibleMatches(
+  matches: readonly ReceiptShoppingMatch[],
+  eligible: readonly UnpurchasedShoppingItem[]
+): ReceiptShoppingMatch[] {
+  const ids = new Set(eligible.map(({ id }) => id));
+  return matches.filter(({ shoppingItem }) => ids.has(shoppingItem.id));
+}
+
 /** The suggestions ticked at first: all but partial matches, which may not cover the item. */
 export function preselected(
   matches: readonly ReceiptShoppingMatch[]

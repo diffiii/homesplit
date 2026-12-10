@@ -43,6 +43,7 @@ import { shoppingListQuery } from "@/lib/api/shopping-queries";
 import {
   CONFIDENCE_LABELS,
   eligibleItems,
+  eligibleMatches,
   preselected,
   SKIP_REASONS,
   unmatchedItems,
@@ -141,11 +142,12 @@ function ReviewForm({
   const householdId = useHouseholdId();
   const ai = useFeatureEnabled("ai");
   const list = useQuery(shoppingListQuery(householdId, { poll: false }));
+  const [done, setDone] = useState<Purchase | null>(null);
+  // Off once the purchase is done, so dropping the suggestions doesn't ask again.
   const suggestions = useQuery({
     ...matchesQuery(householdId, receipt.id),
-    enabled: ai,
+    enabled: ai && done === null,
   });
-  const [done, setDone] = useState<Purchase | null>(null);
 
   return (
     <QueryState
@@ -170,7 +172,7 @@ function ReviewForm({
         return (
           <Picker
             eligible={eligible}
-            matches={suggestions.data?.matches ?? []}
+            matches={eligibleMatches(suggestions.data?.matches ?? [], eligible)}
             onPurchased={setDone}
             receipt={receipt}
             suggestions={ai ? suggestions : null}
@@ -223,11 +225,16 @@ function Picker({
         params: { householdId, receiptId: receipt.id },
         body: { itemIds: chosen },
       }),
-    onSuccess: (result) =>
+    onSuccess: (result) => {
       onPurchased({
         result,
         names: new Map(eligible.map((item) => [item.id, item.name])),
-      }),
+      });
+      // The next visit asks again, rather than suggesting what was just bought.
+      queryClient.removeQueries({
+        queryKey: matchesQuery(householdId, receipt.id).queryKey,
+      });
+    },
     onSettled: () =>
       invalidate(queryClient, [
         queryKeys.endpoint("listShoppingItems", { params: { householdId } }),

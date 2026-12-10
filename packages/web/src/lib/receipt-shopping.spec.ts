@@ -4,7 +4,12 @@ import type {
   UnpurchasedShoppingItem,
 } from "@homesplit/contracts";
 import { describe, expect, it } from "vitest";
-import { eligibleItems, preselected, unmatchedItems } from "./receipt-shopping";
+import {
+  eligibleItems,
+  eligibleMatches,
+  preselected,
+  unmatchedItems,
+} from "./receipt-shopping";
 
 const USER = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -76,5 +81,19 @@ describe("preselected and unmatchedItems", () => {
         matches
       ).map(({ id }) => id)
     ).toEqual(["coffee"]);
+  });
+});
+
+describe("eligibleMatches", () => {
+  it("drops suggestions for items no longer on the list to buy", () => {
+    const milk = item("milk", "2026-11-08T08:00:00.000Z");
+    const bread = item("bread", "2026-11-08T09:00:00.000Z");
+    const matches = [match(milk), match(bread)];
+
+    expect(
+      eligibleMatches(matches, [bread] as UnpurchasedShoppingItem[]).map(
+        ({ shoppingItem }) => shoppingItem.id
+      )
+    ).toEqual(["bread"]);
   });
 });
