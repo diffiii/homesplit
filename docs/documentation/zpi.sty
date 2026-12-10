@@ -166,6 +166,30 @@
   ad flow/.style={-{Stealth[length=2.2mm]}},
   ad guard/.style={font=\footnotesize, inner sep=2pt},
 }
+
+% Screenshots with numbered callouts
+\definecolor{zpiodnosnik}{HTML}{D62839}
+\tikzset{
+  odnosnik/.style={circle, fill=zpiodnosnik, draw=white, line width=0.6pt, text=white,
+    font=\bfseries\fontsize{7.5}{7.5}\selectfont, inner sep=0pt, minimum size=4mm},
+  przejscie/.style={-{Stealth[length=2.6mm, width=2.2mm]}, line width=1.1pt, draw=black!55},
+}
+% \zrzut[width]{file}{callouts}: screenshot in a thin frame. Callouts are
+% \odn{x}{y}{n}, with x and y as fractions of the width and height from the top left.
+\newcommand\zrzut[3][\dimexpr\linewidth-1pt\relax]{%
+  \begin{tikzpicture}[baseline=(current bounding box.center)]
+    \node[anchor=south west, inner sep=0] (zrzut) at (0,0) {\includegraphics[width=#1]{#2}};
+    \draw[black!30, line width=0.4pt] (zrzut.south west) rectangle (zrzut.north east);
+    \begin{scope}[x={(zrzut.south east)}, y={(zrzut.north west)}]#3\end{scope}
+  \end{tikzpicture}}
+\newcommand\odn[3]{\node[odnosnik] at (#1,{1-#2}) {#3};}
+% \przejscie[length]{label}: arrow between two screenshots, labelled above
+\newcommand\przejscie[2][1.4cm]{%
+  \begin{tikzpicture}[baseline=(current bounding box.center)]
+    \draw[przejscie] (0,0) -- node[above=1pt, font=\scriptsize, align=center, text width=#1] {#2} (#1,0);
+  \end{tikzpicture}}
+% \odnr{n}: callout number in running text
+\newcommand\odnr[1]{\tikz[baseline=(n.base)]\node[odnosnik] (n) {#1};}
 \RequirePackage{booktabs}
 \RequirePackage{tabularx}
 \RequirePackage{longtable}

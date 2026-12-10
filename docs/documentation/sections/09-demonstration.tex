@@ -1,3 +1,153 @@
 \section{Demonstracja produktu programowego}
 
-\wskazowka{np. opis realizacji typowych zadań z~podziałem na ich typy i/lub aktorów}
+Rozdział przedstawia najważniejsze funkcje aplikacji na przykładzie gospodarstwa \enquote{Mieszkanie na Kwiatowej}, w~którym mieszkają Anna, Bartek, Kasia i~Tomek. Anna jest właścicielką gospodarstwa, Bartek administratorem, a~pozostałe osoby zwykłymi członkami. Wszystkie ekrany pokazano z~perspektywy Anny, na danych przygotowanych na potrzeby demonstracji. Interfejs aplikacji jest w~języku angielskim i~dostosowuje się do szerokości ekranu: na komputerze nawigacja znajduje się w~panelu bocznym, a~na telefonie w~pasku na dole ekranu. Dlatego część ekranów pokazano w~widoku komputerowym, a~część w~widoku telefonu.
+
+Numery na zrzutach ekranu odpowiadają punktom listy pod każdym rysunkiem, a~strzałki między zrzutami oznaczają przejście do kolejnego kroku. W~nawiasach podano identyfikatory realizowanych historyjek użytkownika z~punktu~\ref{sec:wymagania-funkcjonalne}.
+
+\subsection{Przegląd gospodarstwa}
+
+Po otwarciu gospodarstwa członek widzi ekran przeglądu (rys.~\ref{fig:demo-przeglad}), który zbiera w~jednym miejscu sprawy wymagające jego uwagi (GD-6). Każda karta prowadzi do pełnego widoku modułu, a~karty wyłączonych modułów są ukryte.
+
+\begin{figure}[htbp]
+  \centering
+  \zrzut{figures/screens/overview.png}{%
+    \odn{0.211}{0.039}{1} \odn{0.160}{0.164}{2} \odn{0.566}{0.267}{3} \odn{0.406}{0.335}{4}
+    \odn{0.380}{0.471}{5} \odn{0.798}{0.286}{6} \odn{0.395}{0.568}{7} \odn{0.852}{0.568}{8}}
+  \caption{Ekran przeglądu gospodarstwa w~widoku komputerowym}
+  \label{fig:demo-przeglad}
+\end{figure}
+
+\begin{itemize}[leftmargin=2em, labelsep=0.5em]
+  \item[\odnr{1}] Nazwa gospodarstwa otwiera przełącznik, który pozwala przejść do innego gospodarstwa lub utworzyć nowe. Aplikacja zapamiętuje ostatnio otwarte gospodarstwo (GD-1).
+  \item[\odnr{2}] Licznik przy module wydatków pokazuje spłaty, które czekają na potwierdzenie użytkownika (RO-4).
+  \item[\odnr{3}] Tomek zgłosił, że oddał Annie 300~zł. Przycisk \emph{Review} prowadzi do ekranu sald, na którym Anna może potwierdzić lub odrzucić tę spłatę.
+  \item[\odnr{4}] Saldo użytkownika jest podane osobno w~każdej walucie. Anna jest winna 60~EUR za wspólny wyjazd, a~jednocześnie inni są jej winni złotówki. Kwot w~różnych walutach aplikacja nie przelicza ani nie sumuje (RO-1).
+  \item[\odnr{5}] \emph{Settle up} prowadzi do pełnej listy sald i~sugerowanych przelewów.
+  \item[\odnr{6}] Liczba pozycji, które pozostały do kupienia na wspólnej liście zakupów.
+  \item[\odnr{7}] Obowiązki przypisane do użytkownika wraz z~terminami.
+  \item[\odnr{8}] Ostatnie wydatki z~informacją, ile użytkownik pożyczył innym (\emph{You lent}) albo ile jest winien (\emph{You owe}) z~tytułu danego wydatku.
+\end{itemize}
+
+\subsection{Dodawanie wydatku}
+
+Formularz wydatku w~podstawowej postaci zawiera tylko nazwę, kwotę, walutę, datę i~kategorię. Domyślnie płatnikiem jest użytkownik, a~kwota jest dzielona po równo między wszystkich członków, więc najczęstszy przypadek wymaga wypełnienia dwóch pól (WY-2). Przycisk \emph{Split another way} rozwija pełny formularz, pokazany na rys.~\ref{fig:demo-wydatek}. Anna i~Bartek zapłacili razem 180~zł za kolację. Tomek zamówił droższe danie, więc dopłaca 25~zł, a~Kasia, która nie piła napojów, płaci o~10~zł mniej.
+
+\begin{figure}[htbp]
+  \centering
+  \zrzut[0.82\linewidth]{figures/screens/expense-form.png}{%
+    \odn{0.491}{0.327}{1} \odn{0.105}{0.365}{2} \odn{0.278}{0.652}{3} \odn{0.225}{0.942}{4} \odn{0.420}{0.978}{5}}
+  \caption{Formularz wydatku z~dwoma płatnikami i~podziałem z~korektami}
+  \label{fig:demo-wydatek}
+\end{figure}
+
+\begin{itemize}[leftmargin=2em, labelsep=0.5em]
+  \item[\odnr{1}] Kategoria \emph{Dining out} została uzupełniona automatycznie na podstawie nazwy wydatku. Model wybiera wyłącznie spośród kategorii gospodarstwa, a~sugestia trafia tylko do pustego pola. Błąd sugestii nie blokuje zapisu wydatku (AI-2).
+  \item[\odnr{2}] Wydatek może mieć kilku płatników. Pod listą formularz na bieżąco pokazuje, czy ich kwoty sumują się do kwoty wydatku, a~jeśli nie, ile brakuje lub ile jest za dużo (WY-3).
+  \item[\odnr{3}] Metodę podziału wybiera się spośród pięciu: po równo, procentowo, według udziałów, dokładnymi kwotami albo po równo z~korektami (WY-3).
+  \item[\odnr{4}] Pod imieniem każdego uczestnika widać jego udział. Formularz liczy go tą samą funkcją co serwer (punkt~\ref{sec:podzial-kwot}), więc zapisany wydatek zawsze ma dokładnie taki podział, jaki pokazano przed zapisem (WY-4).
+  \item[\odnr{5}] Formularz wyjaśnia metodę podziału: po odjęciu sumy korekt pozostaje 165~zł, które dzieli się równo na cztery osoby (po 41,25~zł), a~następnie dolicza się korekty. Tomek płaci więc 66,25~zł, a~Kasia 31,25~zł.
+\end{itemize}
+
+\subsection{Wydatek z~paragonu}
+
+Odczyt paragonu odpowiada procesowi biznesowemu z~rys.~\ref{fig:bpmn-paragon}. Anna kupiła do mieszkania odkurzacz, filtr do oczyszczacza powietrza i~toner do drukarki Bartka. Zamiast przepisywać pozycje, robi zdjęcie paragonu przyciskiem \emph{Scan receipt} w~formularzu wydatku. Model wizyjny odczytuje zdjęcie w~tle (punkt~\ref{sec:ai}), a~po kilku sekundach aplikacja pokazuje szkic do sprawdzenia (rys.~\ref{fig:demo-paragon-odczyt}, AI-3). Szkic można poprawić, a~także odrzucić przyciskiem \emph{Discard}.
+
+\begin{figure}[htbp]
+  \centering
+  \zrzut[3.6cm]{figures/screens/receipt-photo.jpg}{}%
+  \przejscie[1.35cm]{odczyt przez model}%
+  \hspace{1mm}%
+  \zrzut[4.5cm]{figures/screens/phone-receipt-details.png}{\odn{0.244}{0.418}{1} \odn{0.744}{0.832}{2}}%
+  \hspace{2mm}%
+  \zrzut[4.5cm]{figures/screens/phone-receipt-items.png}{\odn{0.315}{0.108}{3}}
+  \caption{Zdjęcie paragonu i~odczytany z~niego szkic w~widoku telefonu}
+  \label{fig:demo-paragon-odczyt}
+\end{figure}
+
+\begin{itemize}[leftmargin=2em, labelsep=0.5em]
+  \item[\odnr{1}] Z~nagłówka paragonu odczytano nazwę sklepu, datę, walutę i~sumę do zapłaty.
+  \item[\odnr{2}] Aplikacja porównuje sumę pozycji z~sumą paragonu. Tutaj obie kwoty się zgadzają, a~gdyby się różniły, widoczna byłaby różnica, którą można usunąć, poprawiając pozycje.
+  \item[\odnr{3}] Każda pozycja ma nazwę w~brzmieniu z~paragonu, ilość, cenę jednostkową, rabat i~wartość. Rabat wydrukowany pod pozycją jako osobny wiersz model przypisuje do tej pozycji, a~zwroty kaucji odejmuje od sumy całego paragonu.
+\end{itemize}
+
+Następnie Anna zaznacza, kto korzystał z~której pozycji (rys.~\ref{fig:demo-paragon-podzial}, AI-4). Odkurzacz i~filtr służą całemu mieszkaniu, więc są dzielone na cztery osoby, a~toner Bartek pokrywa sam. Kilka pozycji można zaznaczyć naraz i~przypisać je jednym dotknięciem, a~przycisk \emph{Split everything equally} dzieli cały paragon po równo.
+
+\begin{figure}[htbp]
+  \centering
+  \zrzut[5.5cm]{figures/screens/phone-receipt-split.png}{\odn{0.526}{0.515}{1} \odn{0.625}{0.708}{2} \odn{0.769}{0.862}{3}}%
+  \przejscie[2.0cm]{zatwierdzenie paragonu}%
+  \hspace{1mm}%
+  \zrzut[5.5cm]{figures/screens/phone-shopping-match.png}{\odn{0.513}{0.368}{4} \odn{0.385}{0.710}{5}}
+  \caption{Podział paragonu między członków i~dopasowanie pozycji do listy zakupów}
+  \label{fig:demo-paragon-podzial}
+\end{figure}
+
+\begin{itemize}[leftmargin=2em, labelsep=0.5em]
+  \item[\odnr{1}] Kategoria \emph{Home \& appliances} pochodzi z~odczytu paragonu. Jest wybierana automatycznie tylko wtedy, gdy model jest jej pewny.
+  \item[\odnr{2}] Kwota przypadająca na każdą osobę jest liczona z~dokładnych udziałów w~pozycjach i~zaokrąglana raz, dla całego paragonu, więc udziały zawsze sumują się do 3382,54~zł. Bartek płaci swoją część wspólnych pozycji i~cały toner, czyli 866,37~zł. Pozostały grosz z~podziału na cztery osoby trafił do Anny.
+  \item[\odnr{3}] \emph{Add as expense} jest aktywny dopiero wtedy, gdy wszystkie pozycje są przypisane, a~ich suma zgadza się z~sumą paragonu. Zatwierdzenie tworzy wydatek z~podziałem dokładnymi kwotami w~jednej transakcji.
+  \item[\odnr{4}] Po zatwierdzeniu model dopasował pozycje paragonu do listy zakupów. Rozpoznał np., że \emph{ODKURZ PION MIELE TRIFLEX HX3 CAT \& DOG} to wpisany po angielsku \emph{Vacuum cleaner}, a~\emph{FILTR OCZYSZCZACZA ELECTROLUX EFDCAR4} to \emph{Air purifier filter}.
+  \item[\odnr{5}] Pozostałe pozycje listy, których nie ma na paragonie, można zaznaczyć ręcznie. Jeden przycisk oznacza wszystkie wybrane pozycje jako kupione przez płatnika paragonu (AI-5).
+\end{itemize}
+
+\subsection{Salda i~rozliczenia}
+
+Ekran sald (rys.~\ref{fig:demo-salda}) pokazuje, kto komu ile jest winien, i~pozwala zarejestrować spłaty wykonane poza aplikacją, np. przelewem lub BLIK-iem (RO-3).
+
+\begin{figure}[htbp]
+  \centering
+  \zrzut[5.5cm]{figures/screens/phone-balances.png}{\odn{0.282}{0.558}{1} \odn{0.952}{0.635}{2} \odn{0.295}{0.714}{3}}%
+  \hspace{1.2cm}%
+  \zrzut[5.5cm]{figures/screens/phone-suggestions.png}{\odn{0.585}{0.222}{4} \odn{0.718}{0.218}{5}}
+  \caption{Ekran sald: górna część oraz sugerowane przelewy po przewinięciu}
+  \label{fig:demo-salda}
+\end{figure}
+
+\begin{itemize}[leftmargin=2em, labelsep=0.5em]
+  \item[\odnr{1}] Spłata zgłoszona przez płatnika, tutaj Tomka, czeka na potwierdzenie odbiorcy i~do tego czasu nie zmienia sald. Spłata zgłoszona przez odbiorcę jest od razu potwierdzona (RO-3).
+  \item[\odnr{2}] Odbiorca potwierdza spłatę albo ją odrzuca (RO-4).
+  \item[\odnr{3}] Salda są pogrupowane według walut, a~salda w~każdej walucie sumują się do zera (RO-1).
+  \item[\odnr{4}] Sugerowane przelewy wyznacza algorytm opisany w~punkcie~\ref{sec:salda}. Ich wykonanie wyzerowałoby wszystkie salda, a~te same dane zawsze dają te same sugestie (RO-2).
+  \item[\odnr{5}] Przycisk \emph{Record} rejestruje sugerowany przelew jako spłatę bez wpisywania kwoty i~odbiorcy.
+\end{itemize}
+
+\subsection{Obowiązki i~lista zakupów}
+
+Moduły obowiązków i~zakupów (rys.~\ref{fig:demo-obowiazki}) służą do codziennej organizacji gospodarstwa. Zmiany, takie jak oznaczenie obowiązku jako wykonanego czy produktu jako kupionego, pojawiają się na liście od razu, a~w~razie błędu serwera są cofane z~komunikatem (OB-2).
+
+\begin{figure}[htbp]
+  \centering
+  \zrzut[5.5cm]{figures/screens/phone-chores.png}{\odn{0.749}{0.295}{1} \odn{0.313}{0.192}{2} \odn{0.697}{0.685}{3}}%
+  \hspace{1.2cm}%
+  \zrzut[5.5cm]{figures/screens/phone-shopping.png}{\odn{0.764}{0.109}{4} \odn{0.641}{0.882}{5} \odn{0.677}{0.826}{6}}
+  \caption{Lista obowiązków i~wspólna lista zakupów w~widoku telefonu}
+  \label{fig:demo-obowiazki}
+\end{figure}
+
+\begin{itemize}[leftmargin=2em, labelsep=0.5em]
+  \item[\odnr{1}] Obowiązek po terminie jest wyróżniony na czerwono (OB-1).
+  \item[\odnr{2}] Filtr \emph{Mine} pokazuje tylko obowiązki przypisane do użytkownika (OB-3).
+  \item[\odnr{3}] Wykonane obowiązki są domyślnie zwinięte. Każdy ma zapis, kto i~kiedy go wykonał, i~można go otworzyć ponownie (OB-2).
+  \item[\odnr{4}] Produkt dodaje się z~opcjonalną ilością i~jednostką. Pole dodawania pozostaje aktywne, więc kolejne produkty można wpisywać jeden po drugim (ZA-1).
+  \item[\odnr{5}] Kupione produkty pokazują, kto i~kiedy je kupił. Oznaczenie można cofnąć (ZA-2).
+  \item[\odnr{6}] \emph{Clear bought} usuwa z~listy wszystkie kupione produkty naraz (ZA-3).
+\end{itemize}
+
+\subsection{Zarządzanie gospodarstwem}
+
+W~ustawieniach gospodarstwa administratorzy zarządzają członkami i~zaproszeniami, kategoriami wydatków oraz modułami (rys.~\ref{fig:demo-moduly}).
+
+\begin{figure}[H]
+  \centering
+  \zrzut{figures/screens/settings-modules.png}{%
+    \odn{0.864}{0.189}{1} \odn{0.114}{0.638}{2} \odn{0.257}{0.899}{3} \odn{0.665}{0.947}{4}}
+  \caption{Moduły gospodarstwa w~ustawieniach, w~tym zgoda na korzystanie z~AI}
+  \label{fig:demo-moduly}
+\end{figure}
+
+\begin{itemize}[leftmargin=2em, labelsep=0.5em]
+  \item[\odnr{1}] Każdy moduł można wyłączyć. Wyłączony moduł działa w~trybie tylko do odczytu, a~jego dane pozostają zachowane. Moduł wydatków można wyłączyć dopiero po rozliczeniu wszystkich sald (GD-4).
+  \item[\odnr{2}] Moduł AI jest domyślnie wyłączony. Jego opis wyjaśnia, które dane trafiają do dostawcy modeli i~do jakiego celu, a~także, że imiona, adresy e-mail i~identyfikatory nie są przekazywane (AI-1).
+  \item[\odnr{3}] Odnośnik prowadzi do szczegółowego opisu przetwarzania danych w~polityce prywatności.
+  \item[\odnr{4}] Licznik pokazuje, ile zapytań z~dziennego limitu gospodarstwa już wykorzystano. Po jego wyczerpaniu pozostaje ścieżka ręczna: kategorię wybiera się samodzielnie, a~pozycje paragonu wpisuje ręcznie (AI-1).
+\end{itemize}

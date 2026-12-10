@@ -105,6 +105,7 @@ Przebieg funkcji \texttt{allocate}, która wybiera wagi według metody podziału
 \end{figure}
 
 \subsection{Salda i~sugestie rozliczeń}
+\label{sec:salda}
 
 Salda nie są przechowywane, tylko wyliczane jednym zapytaniem SQL. Zapytanie łączy operatorem \texttt{UNION ALL} cztery zbiory wierszy ze znakiem:
 
@@ -223,6 +224,7 @@ Przesłanie pliku, powiązanie go z~wydatkiem i~jego pobranie przedstawiono na r
 \end{figure}
 
 \subsection{Integracja z~modelami językowymi}
+\label{sec:ai}
 
 Funkcje sztucznej inteligencji korzystają z~jednego serwisu, który przed każdym zapytaniem do modelu sprawdza, czy moduł AI jest włączony w~gospodarstwie i~czy dostawca jest skonfigurowany, a~następnie zużywa jedno zapytanie z~dziennego limitu. Limit (domyślnie 50~zapytań na gospodarstwo) jest realizowany jedną instrukcją \texttt{INSERT \dots{} ON CONFLICT DO UPDATE} na tabeli \texttt{ai\_usage}, która zwiększa licznik tylko wtedy, gdy jest on mniejszy od limitu. Równoległe zapytania nie mogą więc go przekroczyć, a~gdy instrukcja nie zwróci wiersza, serwer odpowiada kodem 429 wraz z~godziną odnowienia limitu.
 
