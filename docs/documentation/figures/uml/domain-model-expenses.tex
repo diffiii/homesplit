@@ -1,0 +1,58 @@
+% Class diagram, part 2: chores, shopping, expenses and settlements.
+\begin{tikzpicture}
+  % Obowiązki i zakupy
+  \umlclass[anchor=south]{ShoppingItem}{2.6,0}{%
+    id: UUID\\ name: String\\ quantity: Integer\\ unit: String [0..1]\\
+    addedBy: User\\ addedAt: DateTime\\ purchasedBy: User [0..1]\\ purchasedAt: DateTime [0..1]}
+  \umlclass[anchor=south]{Chore}{12.2,0}{%
+    id: UUID\\ name: String\\ description: String [0..1]\\ assignedTo: User [0..1]\\
+    dueAt: DateTime [0..1]\\ addedBy: User\\ isCompleted: Boolean\\ completedBy: User [0..1]\\
+    completedAt: DateTime [0..1]\\ createdAt: DateTime\\ updatedAt: DateTime}
+
+  \umlref{Household}{7.4,-2.0}{Gospodarstwa}
+
+  % Wydatki i rozliczenia
+  \path (Household.south) ++(0,-2.1) coordinate (r1);
+  \umlclass[anchor=north]{Settlement}{2.6,0 |- r1}{%
+    id: UUID\\ payer: User\\ payee: User\\ amountCents: Int64\\ currency: String\\
+    note: String [0..1]\\ createdBy: User\\ createdAt: DateTime\\
+    confirmedBy: User [0..1]\\ confirmedAt: DateTime [0..1]}
+  \umlclass[anchor=north]{Expense}{7.4,0 |- r1}{%
+    id: UUID\\ name: String\\ description: String [0..1]\\ totalAmountCents: Int64\\
+    currency: String\\ allocationMethod: AllocationMethod\\ expenseDate: Date\\
+    author: User\\ createdAt: DateTime\\ updatedAt: DateTime}
+  \umlclass[anchor=north]{ExpenseCategory}{12.9,0 |- r1}{id: UUID\\ name: String\\ icon: String [0..1]}
+  \path (Expense.south) ++(0,-1.5) coordinate (r2);
+  \umlclass[anchor=north]{ExpensePayer}{2.6,0 |- r2}{user: User\\ amountCents: Int64}
+  \umlclass[anchor=north]{AllocationParticipant}{7.4,0 |- r2}{%
+    user: User\\ allocationMethod: AllocationMethod\\ value: Int64 [0..1]}
+  \umlclass[anchor=north]{ExpenseSplit}{12.2,0 |- r2}{user: User\\ amountCents: Int64}
+  \path (ExpenseSplit.south) ++(0,-0.8) coordinate (r3);
+  \umlenum[anchor=north]{AllocationMethod}{12.2,0 |- r3}{equal\\ percentage\\ shares\\ exact\\ adjustment}
+
+  % Household: compositions
+  \draw[uml comp] ([yshift=1.5mm]Household.west) -| (ShoppingItem.south)
+    node[uml mult, pos=0.08, above] {1} node[uml mult, pos=0.93, left] {0..*};
+  \draw[uml comp] ([yshift=1.5mm]Household.east) -| (Chore.south)
+    node[uml mult, pos=0.08, above] {1} node[uml mult, pos=0.93, right] {0..*};
+  \draw[uml comp] ([yshift=-1.5mm]Household.west) -| ([xshift=9mm]Settlement.north)
+    node[uml mult, pos=0.08, below] {1} node[uml mult, pos=0.93, left] {0..*};
+  \draw[uml comp] (Household.south) -- (Expense.north)
+    node[uml mult, pos=0.2, right] {1} node[uml mult, pos=0.85, right] {0..*};
+  \draw[uml comp] ([yshift=-1.5mm]Household.east) -| (ExpenseCategory.north)
+    node[uml mult, pos=0.08, below] {1} node[uml mult, pos=0.93, right] {0..*};
+
+  % Expense
+  \draw[uml nav] (Expense.east |- ExpenseCategory.center) -- (ExpenseCategory.west |- ExpenseCategory.center)
+    node[uml mult, pos=0.12, below] {0..*} node[uml mult, pos=0.72, above] {kategoria}
+    node[uml mult, pos=0.85, below] {0..1};
+  \draw[uml comp] ([xshift=-12mm]Expense.south) |- node[uml mult, pos=0.25, left] {1}
+    ([yshift=0.7cm]ExpensePayer.north) -| node[uml mult, pos=0.9, left] {1..*} (ExpensePayer.north);
+  \draw[uml comp] (Expense.south) -- (AllocationParticipant.north)
+    node[uml mult, pos=0.25, right] {1} node[uml mult, pos=0.85, right] {1..*};
+  \draw[uml comp] ([xshift=12mm]Expense.south) |- node[uml mult, pos=0.25, right] {1}
+    ([yshift=0.7cm]ExpenseSplit.north) -| node[uml mult, pos=0.9, right] {1..*} (ExpenseSplit.north);
+
+  \umlpkg{pkObow}{Obowiązki i~zakupy}{(ShoppingItem)(Chore)(0.4,0)(Chore.east |- 0,0)}
+  \umlpkg{pkWyd}{Wydatki i~rozliczenia}{(Settlement)(Expense)(ExpenseCategory)(ExpensePayer)(AllocationParticipant)(ExpenseSplit)(AllocationMethod)(0.4,0 |- r1)(Chore.east |- r1)}
+\end{tikzpicture}

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_shopping-to-be" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="PK" name="Kupujący" processRef="Process_PK" />
+    <bpmn:participant id="PS" name="System HomeSplit" processRef="Process_PS" />
+    <bpmn:participant id="PP" name="Pozostali domownicy" processRef="Process_PP" />
+    <bpmn:messageFlow id="Message_1" name="pozycje" sourceRef="AddItems" targetRef="StartItems" />
+    <bpmn:messageFlow id="Message_2" name="lista" sourceRef="EndItems" targetRef="StartK" />
+    <bpmn:messageFlow id="Message_3" name="wydatek" sourceRef="Receipt" targetRef="StartExpense" />
+    <bpmn:messageFlow id="Message_4" name="saldo" sourceRef="EndBalances" targetRef="Balance" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_PK" isExecutable="false">
+    <bpmn:startEvent id="StartK" name="Lista zakupów">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="StartK_def" />
+    </bpmn:startEvent>
+    <bpmn:manualTask id="Shop" name="Zrób zakupy według listy">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:subProcess id="Receipt" name="Dodaj wydatek z paragonu">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:subProcess>
+    <bpmn:endEvent id="EndK" name="Wydatek dodany">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartK" targetRef="Shop" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Shop" targetRef="Receipt" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Receipt" targetRef="EndK" />
+  </bpmn:process>
+  <bpmn:process id="Process_PS" isExecutable="false">
+    <bpmn:startEvent id="StartItems" name="Nowe pozycje">
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="StartItems_def" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="SaveItems" name="Zapisz pozycje na liście">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndItems" name="Lista aktualna">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:messageEventDefinition id="EndItems_def" />
+    </bpmn:endEvent>
+    <bpmn:startEvent id="StartExpense" name="Nowy wydatek">
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="StartExpense_def" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Balances" name="Przelicz salda i sugestie">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndBalances" name="Salda aktualne">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:messageEventDefinition id="EndBalances_def" />
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="StartItems" targetRef="SaveItems" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="SaveItems" targetRef="EndItems" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="StartExpense" targetRef="Balances" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Balances" targetRef="EndBalances" />
+  </bpmn:process>
+  <bpmn:process id="Process_PP" isExecutable="false">
+    <bpmn:startEvent id="StartP" name="Brakuje produktów">
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="AddItems" name="Dodaj produkty do wspólnej listy">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="Balance" name="Nowe saldo">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Balance_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:subProcess id="Settle" name="Rozlicz spłatę">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:subProcess>
+    <bpmn:endEvent id="EndP" name="Koszty rozliczone">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="StartP" targetRef="AddItems" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="AddItems" targetRef="Balance" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="Balance" targetRef="Settle" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Settle" targetRef="EndP" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1">
+      <bpmndi:BPMNShape id="PK_di" bpmnElement="PK" isHorizontal="true"><dc:Bounds x="0" y="0" width="1270" height="140" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PS_di" bpmnElement="PS" isHorizontal="true"><dc:Bounds x="0" y="170" width="1270" height="140" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PP_di" bpmnElement="PP" isHorizontal="true"><dc:Bounds x="0" y="340" width="1270" height="140" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartK_di" bpmnElement="StartK"><dc:Bounds x="452.0" y="52.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="378" y="63" width="70" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_di" bpmnElement="Shop"><dc:Bounds x="535.0" y="30.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Receipt_di" bpmnElement="Receipt" isExpanded="false"><dc:Bounds x="675.0" y="30.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndK_di" bpmnElement="EndK"><dc:Bounds x="832.0" y="52.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartItems_di" bpmnElement="StartItems"><dc:Bounds x="212.0" y="222.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="145" y="233" width="65" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SaveItems_di" bpmnElement="SaveItems"><dc:Bounds x="295.0" y="200.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndItems_di" bpmnElement="EndItems"><dc:Bounds x="452.0" y="222.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="490" y="233" width="70" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartExpense_di" bpmnElement="StartExpense"><dc:Bounds x="712.0" y="222.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="640" y="233" width="70" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Balances_di" bpmnElement="Balances"><dc:Bounds x="795.0" y="200.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndBalances_di" bpmnElement="EndBalances"><dc:Bounds x="952.0" y="222.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="990" y="233" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartP_di" bpmnElement="StartP"><dc:Bounds x="82.0" y="392.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AddItems_di" bpmnElement="AddItems"><dc:Bounds x="175.0" y="370.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Balance_di" bpmnElement="Balance"><dc:Bounds x="952.0" y="392.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="900" y="425" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Settle_di" bpmnElement="Settle" isExpanded="false"><dc:Bounds x="1035.0" y="370.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndP_di" bpmnElement="EndP"><dc:Bounds x="1192.0" y="392.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="488.0" y="70.0" /><di:waypoint x="535.0" y="70.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="645.0" y="70.0" /><di:waypoint x="675.0" y="70.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="785.0" y="70.0" /><di:waypoint x="832.0" y="70.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="248.0" y="240.0" /><di:waypoint x="295.0" y="240.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="405.0" y="240.0" /><di:waypoint x="452.0" y="240.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="748.0" y="240.0" /><di:waypoint x="795.0" y="240.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="905.0" y="240.0" /><di:waypoint x="952.0" y="240.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="118.0" y="410.0" /><di:waypoint x="175.0" y="410.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="285.0" y="410.0" /><di:waypoint x="952.0" y="410.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="988.0" y="410.0" /><di:waypoint x="1035.0" y="410.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="1145.0" y="410.0" /><di:waypoint x="1192.0" y="410.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_1_di" bpmnElement="Message_1"><di:waypoint x="230.0" y="370.0" /><di:waypoint x="230.0" y="258.0" /><bpmndi:BPMNLabel><dc:Bounds x="237" y="315" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_2_di" bpmnElement="Message_2"><di:waypoint x="470.0" y="222.0" /><di:waypoint x="470.0" y="88.0" /><bpmndi:BPMNLabel><dc:Bounds x="477" y="145" width="40" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_3_di" bpmnElement="Message_3"><di:waypoint x="730.0" y="110.0" /><di:waypoint x="730.0" y="222.0" /><bpmndi:BPMNLabel><dc:Bounds x="737" y="145" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_4_di" bpmnElement="Message_4"><di:waypoint x="970.0" y="258.0" /><di:waypoint x="970.0" y="392.0" /><bpmndi:BPMNLabel><dc:Bounds x="977" y="315" width="40" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

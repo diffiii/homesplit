@@ -1,0 +1,386 @@
+\section{Specyfikacja wymagań na produkt programowy}
+
+Wymagania są prowadzone jako zgłoszenia w~repozytorium projektu~\cite{homesplit}. Każde zgłoszenie opisuje cel, zakres i~kryteria akceptacji, a~zgłoszenia są grupowane w~epiki odpowiadające obszarom funkcjonalnym. W~tej sekcji wymagania funkcjonalne przedstawiono jako historyjki użytkownika pogrupowane w~epiki, z~kryteriami akceptacji i~wspólną definicją ukończenia, a~następnie zestawiono wymagania niefunkcjonalne i~uprawnienia ról.
+
+\subsection{Aktorzy}
+
+\begin{table}[H]
+  \centering
+  \caption{Aktorzy systemu}
+  \label{tab:aktorzy}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}L@{}}
+    \toprule
+    Aktor & Opis \\
+    \midrule
+    Gość & osoba niezalogowana; może przeglądać strony publiczne, założyć konto i~zalogować się \\
+    Użytkownik & osoba zalogowana z~potwierdzonym adresem e-mail; zarządza swoim kontem i~znajomymi, tworzy gospodarstwa \\
+    Członek & użytkownik należący do gospodarstwa; korzysta z~wydatków, rozliczeń, obowiązków i~listy zakupów \\
+    Administrator & członek z~rolą administratora; dodatkowo zarządza członkami, kategoriami i~modułami gospodarstwa \\
+    Właściciel & członek z~rolą właściciela; ma uprawnienia administratora i~może usunąć gospodarstwo \\
+    Dostawca modeli AI & system zewnętrzny odczytujący paragony i~sugerujący kategorie \\
+    Usługa poczty e-mail & system zewnętrzny dostarczający zaproszenia, linki weryfikacyjne i~linki do resetu hasła \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Procesy biznesowe}
+\label{sec:procesy}
+
+Procesy, w~których uczestniczy więcej niż jeden aktor, przedstawiono w~notacji BPMN jako współpracę niezależnych uczestników. Każdy aktor z~tab.~\ref{tab:aktorzy} i~system HomeSplit ma własną pulę z~własnym przebiegiem, a~uczestnicy komunikują się wyłącznie przepływami komunikatów (linie przerywane). Usługi zewnętrzne, których wnętrze nie jest istotne dla procesu, pokazano jako pule zwinięte.
+
+Przebieg uczestnika nie musi zaczynać się od jego własnej decyzji: zdarzenie początkowe z~kopertą oznacza, że uczestnik rozpoczyna działanie po otrzymaniu komunikatu, np. wiadomości e-mail. Zdarzenie pośrednie z~kopertą oznacza oczekiwanie na komunikat, a~zdarzenie końcowe z~wypełnioną kopertą - wysłanie komunikatu na zakończenie przebiegu. Bramka z~pięciokątem (bramka oparta na zdarzeniach) kieruje przebieg według tego, które z~kilku zdarzeń nastąpi pierwsze, a~zdarzenie z~zegarem oznacza upływ czasu. Ikona osoby oznacza czynność użytkownika w~aplikacji, ikona dłoni - czynność wykonywaną poza aplikacją, ikona koperty - wysłanie komunikatu, a~ikona kół zębatych - zadanie systemu.
+
+\subsubsection{Zaproszenie do gospodarstwa}
+
+W procesie na rys.~\ref{fig:bpmn-zaproszenie} uczestniczą cztery niezależne strony. Administrator zaprasza osobę na adres e-mail albo wybiera ją z~listy znajomych, a~jego udział kończy się na wysłaniu zaproszenia. System sprawdza uprawnienia i~limity zaproszeń i~w~razie odmowy odsyła administratorowi komunikat o~błędzie. W~przeciwnym razie zapisuje zaproszenie, przekazuje wiadomość z~linkiem usłudze poczty i~czeka na to, co nastąpi pierwsze: odpowiedź zaproszonej osoby albo upływ terminu ważności zaproszenia.
+
+Zaproszona osoba nie wie o~zaproszeniu, dopóki nie otrzyma wiadomości e-mail, dlatego jej przebieg rozpoczyna się od zdarzenia komunikatu. Po otwarciu linku osoba bez konta zakłada je i~potwierdza adres e-mail, a~osoba z~kontem loguje się, po czym przyjmuje lub odrzuca zaproszenie. System dodaje ją wtedy do gospodarstwa albo oznacza zaproszenie jako odrzucone. Proces realizuje historyjki GD-2 i~ZN-5.
+
+\begin{sidewaysfigure}
+  \centering
+  \includegraphics[width=\linewidth]{bpmn/household-invitation}
+  \caption{Proces zaproszenia do gospodarstwa}
+  \label{fig:bpmn-zaproszenie}
+\end{sidewaysfigure}
+
+\subsubsection{Dodanie wydatku z~paragonu}
+
+Proces na rys.~\ref{fig:bpmn-paragon} obejmuje historyjki AI-3, AI-4 i~AI-5. Członek fotografuje paragon i~przesyła zdjęcie do systemu. Przebieg systemu rozpoczyna się od tego komunikatu: system tworzy szkic paragonu, przekazuje zdjęcie dostawcy modeli AI i~sprawdza, czy odpowiedź jest zgodna z~oczekiwanym schematem. Szkic z~odczytanymi danymi albo informację o~nieudanym odczycie system odsyła członkowi, który odpowiednio sprawdza szkic lub uzupełnia dane ręcznie.
+
+Następnie członek przypisuje pozycje do osób. Paragon można zatwierdzić dopiero wtedy, gdy wszystkie pozycje są przypisane, a~ich suma zgadza się z~sumą paragonu. Zatwierdzenie rozpoczyna drugi przebieg systemu: system tworzy wydatek z~udziałami, prosi model AI o~dopasowanie pozycji do listy zakupów i~wysyła propozycje członkowi. Pozycje zaznaczone przez członka system oznacza jako kupione.
+
+\begin{sidewaysfigure}
+  \centering
+  \includegraphics[width=\linewidth]{bpmn/receipt-expense}
+  \caption{Proces dodania wydatku z~paragonu}
+  \label{fig:bpmn-paragon}
+\end{sidewaysfigure}
+
+\subsubsection{Rozliczenie spłaty}
+
+Dłużnik wybiera jedną z~sugestii przelewów, wykonuje przelew w~swoim banku i~zgłasza spłatę w~aplikacji (rys.~\ref{fig:bpmn-splata}). Pieniądze i~informacja o~spłacie docierają do odbiorcy dwiema niezależnymi drogami: przelew przez bank, a~zgłoszenie przez system HomeSplit, który zapisuje spłatę jako oczekującą. Przebieg odbiorcy rozpoczyna się od komunikatu o~oczekującej spłacie: odbiorca sprawdza, czy pieniądze dotarły na jego konto, i~potwierdza albo odrzuca spłatę. Potwierdzona spłata zmienia salda obu osób, a~odrzucona jest usuwana. W~obu przypadkach dłużnik otrzymuje informację o~wyniku. Proces realizuje historyjki RO-2, RO-3 i~RO-4.
+
+\begin{sidewaysfigure}
+  \centering
+  \includegraphics[width=\linewidth]{bpmn/settlement}
+  \caption{Proces rozliczenia spłaty}
+  \label{fig:bpmn-splata}
+\end{sidewaysfigure}
+
+\subsection{Definicja ukończenia}
+\label{sec:dod}
+
+Historyjki użytkownika w~punkcie~\ref{sec:wymagania-funkcjonalne} mają kryteria akceptacji przeniesione ze zgłoszeń, w~których je realizowano. Historyjka jest ukończona, gdy spełnia swoje kryteria akceptacji, a~każde realizujące ją zadanie spełnia definicję ukończenia (\emph{Definition of Done}) wspólną dla danej części systemu. Definicje te ustalono na początku prac w~backlogach serwera i~interfejsu użytkownika.
+
+Każde zadanie, niezależnie od części systemu, trafia do głównej gałęzi przez \emph{pull request}, który przeszedł przegląd kodu oraz kontrole CI: styl kodu, typy, budowanie oraz testy jednostkowe, integracyjne i~E2E.
+
+Zadanie serwera dodatkowo:
+
+\begin{itemize}
+  \item zawiera własne migracje bazy danych, które dają się zastosować na pustej bazie;
+  \item dokumentuje trasy, kody odpowiedzi i~uprawnienia zgodnie z~przyjętymi konwencjami API;
+  \item ma testy integracyjne HTTP obejmujące przypadki poprawne, walidację, autoryzację oraz izolację gospodarstw;
+  \item zwraca odpowiedzi zgodne ze wspólnymi schematami kontraktów.
+\end{itemize}
+
+Zadanie interfejsu użytkownika dodatkowo:
+
+\begin{itemize}
+  \item ma dla każdego ekranu stany ładowania, pusty i~błędu, a~błędy pozwalają ponowić akcję tam, gdzie ma to sens;
+  \item ukrywa lub wyłącza akcje niedostępne dla roli użytkownika, a~w~wyłączonym module pokazuje informację o~trybie tylko do odczytu;
+  \item działa od szerokości 360~px do ekranów komputerów, w~motywie jasnym i~ciemnym;
+  \item spełnia WCAG 2.2 na poziomie AA, co sprawdzają automatyczne testy axe;
+  \item ma testy komponentów obejmujące stany i~walidację, a~ostatnie zadanie epiku dodaje test E2E głównego przepływu epiku;
+  \item działa zarówno z~atrapami API generowanymi z~kontraktów, jak i~z~prawdziwym API.
+\end{itemize}
+
+\subsection{Wymagania funkcjonalne}
+\label{sec:wymagania-funkcjonalne}
+
+Historyjki pogrupowano według epików. Przy każdej historyjce podano kryteria akceptacji, które wykraczają poza definicję ukończenia.
+
+\subsubsection{Konta użytkowników}
+
+\begin{historyjki}{konta użytkowników}
+  KU-1 & Jako gość chcę założyć konto za pomocą adresu e-mail i~hasła, aby korzystać z~aplikacji.
+  \kryteria{
+    \item Błędy, np. zajęty adres lub zbyt słabe hasło, są wyświetlane przy formularzu zrozumiałym językiem.
+    \item Rejestracja wysyła wiadomość z~linkiem weryfikacyjnym.
+  } \\ \addlinespace
+  KU-2 & Jako nowy użytkownik chcę potwierdzić adres e-mail linkiem z~wiadomości, aby aktywować konto.
+  \kryteria{
+    \item Link jest jednorazowy, ma termin ważności i~działa także na innym urządzeniu. Wiadomość można wysłać ponownie.
+    \item Logowanie bez potwierdzonego adresu nie jest możliwe, a~formularz logowania wyjaśnia dlaczego.
+  } \\ \addlinespace
+  KU-3 & Jako użytkownik chcę się zalogować i~wylogować, a~po zalogowaniu wrócić na stronę, którą chciałem otworzyć.
+  \kryteria{
+    \item Strona chroniona przekierowuje do logowania, a~po nim wraca na nią. Przekierowanie prowadzi wyłącznie do ścieżek w~tej samej domenie.
+    \item Wylogowanie czyści dane przechowywane w~pamięci podręcznej aplikacji.
+  } \\ \addlinespace
+  KU-4 & Jako użytkownik, który zapomniał hasła, chcę otrzymać link do ustawienia nowego hasła, aby odzyskać dostęp do konta.
+  \kryteria{
+    \item Odpowiedź na żądanie resetu nie zależy od tego, czy konto istnieje, a~liczba żądań jest ograniczona.
+    \item Link jest jednorazowy i~ma termin ważności, a~ustawienie nowego hasła wylogowuje pozostałe sesje.
+  } \\ \addlinespace
+  KU-5 & Jako użytkownik chcę zmienić imię, hasło i~motyw interfejsu, aby dopasować konto do swoich potrzeb.
+  \kryteria{
+    \item Zmiana hasła wymaga podania obecnego hasła i~pozwala wylogować pozostałe sesje.
+  } \\ \addlinespace
+  KU-6 & Jako użytkownik chcę dodać zdjęcie profilowe, aby inni członkowie łatwiej mnie rozpoznawali.
+  \kryteria{
+    \item Zdjęcie można zrobić aparatem lub wybrać z~plików i~przyciąć do kwadratu. Bez zdjęcia wyświetlane są inicjały.
+    \item Serwer rozpoznaje typ pliku po zawartości i~zapisuje obraz WebP bez metadanych, a~zastąpienie zdjęcia usuwa poprzedni plik.
+  } \\ \addlinespace
+  KU-7 & Jako użytkownik chcę widzieć urządzenia, na których jestem zalogowany, i~wylogować je, aby chronić konto.
+  \kryteria{
+    \item Każde inne urządzenie można wylogować osobno albo wszystkie naraz, po potwierdzeniu.
+  } \\
+\end{historyjki}
+
+\subsubsection{Znajomi}
+
+\begin{historyjki}{znajomi}
+  ZN-1 & Jako użytkownik chcę wysłać zaproszenie do grona znajomych na adres e-mail i~widzieć wysłane oraz otrzymane zaproszenia.
+  \kryteria{
+    \item Zaproszenie do siebie, powtórne i~do obecnego znajomego jest odrzucane. Jeśli odbiorca już zaprosił nadawcę, aplikacja proponuje przyjęcie jego zaproszenia.
+    \item Liczba wysyłanych zaproszeń jest ograniczona.
+  } \\ \addlinespace
+  ZN-2 & Jako użytkownik chcę przyjąć lub odrzucić otrzymane zaproszenie oraz usunąć znajomego.
+  \kryteria{
+    \item Zaproszenie rozpatruje tylko jego odbiorca, a~przyjęcie tworzy dokładnie jedną znajomość, także przy równoczesnych żądaniach.
+  } \\ \addlinespace
+  ZN-3 & Jako użytkownik chcę wycofać zaproszenie wysłane przez pomyłkę. \\ \addlinespace
+  ZN-4 & Jako użytkownik chcę zarządzać znajomymi i~zaproszeniami w~jednym miejscu.
+  \kryteria{
+    \item Nawigacja pokazuje liczbę otrzymanych zaproszeń.
+  } \\ \addlinespace
+  ZN-5 & Jako administrator chcę zaprosić znajomego do gospodarstwa jednym kliknięciem, bez wpisywania jego adresu e-mail.
+  \kryteria{
+    \item Lista pomija znajomych, którzy są już członkami lub mają oczekujące zaproszenie. Można zaprosić kilku naraz.
+  } \\
+\end{historyjki}
+
+\subsubsection{Gospodarstwa domowe}
+
+\begin{historyjki}{gospodarstwa domowe}
+  GD-1 & Jako użytkownik chcę tworzyć gospodarstwa, przeglądać te, do których należę, i~szybko się między nimi przełączać.
+  \kryteria{
+    \item Przełącznik jest dostępny z~każdego ekranu gospodarstwa, a~ostatnio otwarte gospodarstwo jest zapamiętywane.
+    \item Użytkownik bez gospodarstw widzi ekran, który pozwala utworzyć gospodarstwo i~pokazuje zaproszenia na jego adres.
+  } \\ \addlinespace
+  GD-2 & Jako administrator chcę zapraszać osoby na adres e-mail, aby mogły dołączyć z~linku, nawet jeśli nie mają jeszcze konta.
+  \kryteria{
+    \item Osoba bez konta przechodzi przez rejestrację i~weryfikację adresu, a~następnie wraca na stronę zaproszenia.
+    \item Zaproszenie przyjmuje tylko zalogowana osoba o~tym samym adresie e-mail. Zaproszenie wygasa po 7~dniach, a~ponowne zaproszenie tego samego adresu unieważnia wcześniejsze.
+    \item Oczekujące zaproszenia można anulować lub wysłać ponownie.
+  } \\ \addlinespace
+  GD-3 & Jako członek chcę widzieć członków gospodarstwa i~ich role, a~jako administrator zmieniać role, usuwać członków i~zmieniać nazwę gospodarstwa.
+  \kryteria{
+    \item Akcje, które nie mogą się udać, np. odebranie roli ostatniemu administratorowi, nie są oferowane.
+    \item Historia i~saldo usuniętego członka pozostają w~gospodarstwie.
+  } \\ \addlinespace
+  GD-4 & Jako administrator chcę włączać i~wyłączać moduły wydatków, obowiązków i~zakupów, znając skutki tej zmiany.
+  \kryteria{
+    \item Wyłączony moduł działa w~trybie tylko do odczytu, a~jego dane pozostają zachowane.
+    \item Wyłączenie modułu wydatków przy nierozliczonych saldach jest odrzucane z~wyjaśnieniem.
+  } \\ \addlinespace
+  GD-5 & Jako członek chcę opuścić gospodarstwo, a~jako właściciel usunąć je, i~dowiedzieć się, co zrobić, gdy blokują to nierozliczone salda.
+  \kryteria{
+    \item Przy nierozliczonym saldzie aplikacja wyjaśnia przyczynę i~prowadzi do rozliczeń.
+    \item Usunięcie gospodarstwa wymaga wpisania jego nazwy.
+  } \\ \addlinespace
+  GD-6 & Jako członek chcę po otwarciu gospodarstwa widzieć swoje saldo, otwarte obowiązki, liczbę pozycji do kupienia i~spłaty czekające na moje potwierdzenie.
+  \kryteria{
+    \item Karty wyłączonych modułów są ukryte.
+  } \\
+\end{historyjki}
+
+\subsubsection{Wydatki}
+
+\begin{historyjki}{wydatki}
+  WY-1 & Jako administrator chcę prowadzić listę kategorii wydatków z~ikonami emoji, z~której wybierają członkowie.
+  \kryteria{
+    \item Kategorii używanej przez wydatki nie można usunąć.
+    \item Przy tworzeniu nowego gospodarstwa dodawanych jest kilka domyślnych kategorii.
+  } \\ \addlinespace
+  WY-2 & Jako członek chcę dodać wydatek zapłacony przeze mnie i~dzielony po równo na jednym ekranie telefonu.
+  \kryteria{
+    \item Domyślnie płatnikiem jest użytkownik, uczestnikami są wszyscy członkowie, a~waluta jest ostatnio używaną w~gospodarstwie.
+    \item Po zapisie salda są odświeżane.
+  } \\ \addlinespace
+  WY-3 & Jako członek chcę wprowadzić dowolny wydatek: z~wieloma płatnikami, w~wybranej walucie i~z~podziałem procentowym, według udziałów, kwot lub z~korektami.
+  \kryteria{
+    \item Formularz na bieżąco pokazuje, czego brakuje: kwoty nieprzypisanej płatnikom, procentów do 100\% lub kwoty do sumy wydatku.
+    \item Korekta nie może być mniejsza bądź większa od kwoty wydatku. Suma korekt również nie może jej przekroczyć. 
+  } \\ \addlinespace
+  WY-4 & Jako członek chcę widzieć w~formularzu dokładnie taki podział, jaki zostanie zapisany.
+  \kryteria{
+    \item Formularz i~serwer liczą udziały tym samym silnikiem podziału, a~serwer nie przyjmuje udziałów od klienta.
+    \item Suma udziałów zawsze równa się kwocie wydatku, a~wynik nie zależy od kolejności uczestników.
+  } \\ \addlinespace
+  WY-5 & Jako członek chcę przeglądać wydatki i~szczegóły podziału każdego z~nich.
+  \kryteria{
+    \item Byli członkowie są oznaczeni, a~kwoty w~różnych walutach nigdy nie są sumowane.
+  } \\ \addlinespace
+  WY-6 & Jako członek chcę filtrować wydatki według kategorii, osoby i~okresu.
+  \kryteria{
+    \item Filtr osoby obejmuje płatników i~uczestników podziału, także byłych członków. Filtry są zapisane w~adresie strony.
+  } \\ \addlinespace
+  WY-7 & Jako autor wydatku lub administrator chcę poprawiać i~usuwać wydatki bez naruszania spójności rozliczeń.
+  \kryteria{
+    \item Dane finansowe wydatku są zastępowane w~całości w~jednej transakcji.
+    \item Usunięcie wydatku nie zmienia zarejestrowanych spłat.
+  } \\ \addlinespace
+  WY-8 & Jako członek chcę dołączać do wydatku pliki, np. zdjęcia paragonów i~faktury, z~aparatu lub z~dysku.
+  \kryteria{
+    \item Akceptowane są pliki JPEG, PNG, WebP, HEIC i~PDF do 10~MiB, a~typ jest rozpoznawany po zawartości pliku.
+    \item Pliki są dostępne wyłącznie dla członków gospodarstwa, przez krótko ważne podpisane adresy.
+  } \\ \addlinespace
+  WY-9 & Jako członek chcę rozróżniać pliki wydatku po miniaturach.
+  \kryteria{
+    \item Miniatura nie wymaga pobrania oryginału. Pliki bez miniatury, np. PDF, pokazują ikonę typu.
+  } \\
+\end{historyjki}
+
+\subsubsection{Rozliczenia}
+
+\begin{historyjki}{rozliczenia}
+  RO-1 & Jako członek chcę widzieć, ile jestem winien lub ile mi się należy, osobno w~każdej walucie.
+  \kryteria{
+    \item Salda w~każdej walucie sumują się do zera i~nigdy nie są przeliczane między walutami.
+    \item Byli członkowie z~niezerowym saldem są widoczni z~oznaczeniem.
+  } \\ \addlinespace
+  RO-2 & Jako członek chcę otrzymać listę przelewów, które rozliczą wszystkie długi, i~zarejestrować spłatę jednym dotknięciem z~sugestii.
+  \kryteria{
+    \item Wykonanie wszystkich sugestii zeruje salda, a~te same dane zawsze dają te same sugestie.
+  } \\ \addlinespace
+  RO-3 & Jako członek chcę rejestrować spłaty wykonane poza aplikacją.
+  \kryteria{
+    \item Spłata zgłoszona przez płatnika czeka na potwierdzenie, a~zgłoszona przez odbiorcę jest od razu potwierdzona.
+  } \\ \addlinespace
+  RO-4 & Jako odbiorca chcę potwierdzać lub odrzucać zgłoszone spłaty, a~jako członek przeglądać historię spłat.
+  \kryteria{
+    \item Potwierdzonej spłaty nie można usunąć.
+    \item Spłaty czekające na użytkownika są liczone w~nawigacji.
+  } \\
+\end{historyjki}
+
+\subsubsection{Obowiązki}
+
+\begin{historyjki}{obowiązki}
+  OB-1 & Jako członek chcę dodawać, edytować i~usuwać obowiązki z~osobą odpowiedzialną i~terminem wykonania.
+  \kryteria{
+    \item Zaległe obowiązki są wyróżnione, a~obowiązki byłych członków można przypisać innej osobie.
+  } \\ \addlinespace
+  OB-2 & Jako członek chcę jednym kliknięciem oznaczyć obowiązek jako wykonany, z~zapisem, kto i~kiedy go wykonał, oraz w~razie potrzeby otworzyć go ponownie.
+  \kryteria{
+    \item Lista zmienia się od razu, a~przy błędzie zmiana jest cofana z~komunikatem.
+  } \\ \addlinespace
+  OB-3 & Jako członek chcę wyświetlić tylko obowiązki przypisane do mnie. \\
+\end{historyjki}
+
+\subsubsection{Lista zakupów}
+
+\begin{historyjki}{lista zakupów}
+  ZA-1 & Jako członek chcę dodawać do wspólnej listy produkty z~ilością i~jednostką, edytować je i~usuwać.
+  \kryteria{
+    \item Pole szybkiego dodawania pozostaje aktywne po każdej pozycji, a~ilość i~jednostka są opcjonalne.
+  } \\ \addlinespace
+  ZA-2 & Jako członek w~sklepie chcę jednym dotknięciem oznaczać pozycje jako kupione i~cofać to oznaczenie.
+  \kryteria{
+    \item Kupione pozycje pokazują, kto i~kiedy je kupił.
+  } \\ \addlinespace
+  ZA-3 & Jako członek chcę usunąć z~listy wszystkie kupione pozycje naraz. \\
+\end{historyjki}
+
+\subsubsection{Sztuczna inteligencja i~paragony}
+
+\begin{historyjki}{sztuczna inteligencja i~paragony}
+  AI-1 & Jako administrator chcę świadomie zdecydować, czy dane gospodarstwa mogą być przesyłane do dostawcy modeli AI.
+  \kryteria{
+    \item Moduł AI jest domyślnie wyłączony, a~przełącznik wyjaśnia, jakie dane i~komu są przekazywane.
+    \item Gospodarstwo ma dzienny limit zapytań, a~po jego przekroczeniu dostępna pozostaje ścieżka ręczna.
+  } \\ \addlinespace
+  AI-2 & Jako członek chcę, aby kategoria wydatku uzupełniała się sama na podstawie nazwy, opisu lub zdjęcia.
+  \kryteria{
+    \item Sugerowana jest wyłącznie istniejąca kategoria gospodarstwa, tylko przy wystarczającej pewności modelu i~tylko w~puste pole.
+    \item Błąd sugestii nigdy nie blokuje zapisu wydatku.
+  } \\ \addlinespace
+  AI-3 & Jako członek chcę sfotografować paragon i~otrzymać edytowalny szkic z~nazwą sprzedawcy, datą, walutą, sumą i~pozycjami.
+  \kryteria{
+    \item Nieudany odczyt można ponowić albo uzupełnić ręcznie.
+    \item Różnica między sumą pozycji a~sumą paragonu jest zawsze widoczna.
+  } \\ \addlinespace
+  AI-4 & Jako członek chcę przypisać pozycje paragonu do osób i~zatwierdzić paragon jako wydatek z~dokładnym podziałem.
+  \kryteria{
+    \item Paragon można zatwierdzić dopiero wtedy, gdy wszystkie pozycje są przypisane, a~ich suma zgadza się z~sumą paragonu.
+    \item Błąd na dowolnym etapie zatwierdzania wycofuje całą operację.
+  } \\ \addlinespace
+  AI-5 & Jako członek chcę po zatwierdzeniu paragonu w~jednym kroku odhaczyć kupione pozycje listy zakupów na podstawie sugestii.
+  \kryteria{
+    \item Pozycje kupione lub usunięte w~międzyczasie są pomijane, a~aplikacja o~tym informuje.
+  } \\
+\end{historyjki}
+
+\subsubsection{Strony publiczne}
+
+\begin{historyjki}{strony publiczne}
+  SP-1 & Jako gość chcę przeczytać krótki opis aplikacji i~przejść do rejestracji. \\ \addlinespace
+  SP-2 & Jako gość chcę zapoznać się z~polityką prywatności i~regulaminem, aby wiedzieć, jakie dane są przechowywane i~komu przekazywane. \\
+\end{historyjki}
+
+\subsection{Wymagania niefunkcjonalne}
+
+Wymagania niefunkcjonalne wraz ze sposobem ich weryfikacji zestawiono w~tab.~\ref{tab:wymagania-niefunkcjonalne}.
+
+\begin{small}
+\begin{longtable}{@{}p{1.1cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{6.7cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
+  \caption{Wymagania niefunkcjonalne}\label{tab:wymagania-niefunkcjonalne}\\
+  \toprule
+  ID & Kategoria & Wymaganie & Weryfikacja \\
+  \midrule
+  \endfirsthead
+  \toprule
+  ID & Kategoria & Wymaganie & Weryfikacja \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  NF-1 & Responsywność & Interfejs jest w~pełni użyteczny od ekranów o~szerokości 360~px do ekranów komputerów. & testy E2E przy szerokości 360 i~1280~px \\
+  NF-2 & Dostępność & Interfejs spełnia wymagania WCAG 2.2 na poziomach A i~AA, w~motywie jasnym i~ciemnym. & automatyczne testy axe-core w~testach komponentów i~E2E \\
+  NF-3 & Bezpieczeństwo dostępu & Logowanie wymaga potwierdzonego adresu e-mail, a~sesja wygasa po 7 dniach nieużywania. Dane gospodarstwa są dostępne wyłącznie dla jego bieżących członków; dla pozostałych zasób jest nieodróżnialny od nieistniejącego. & testy integracyjne autoryzacji \\
+  NF-4 & Ochrona przed nadużyciami & Liczba żądań resetu hasła i~zaproszeń do znajomych jest ograniczona, a~odpowiedź na żądanie resetu hasła nie ujawnia, czy konto o~danym adresie e-mail istnieje. & testy integracyjne \\
+  NF-5 & Prywatność & Moduł AI jest domyślnie wyłączony. Do dostawcy trafiają tylko dane niezbędne do zadania, bez danych osobowych, a~dostawca nie może ich przechowywać. Gospodarstwo może wykonać ograniczoną liczbę zapytań do AI dziennie. & przegląd kodu, testy z~atrapą dostawcy \\
+  NF-6 & Poprawność finansowa & Kwoty są liczbami całkowitymi w~jednostkach podrzędnych waluty. Suma części podziału zawsze równa się kwocie wydatku, suma sald w~każdej walucie wynosi zero, a~wynik nie zależy od kolejności danych wejściowych. & testy jednostkowe silnika podziału, sald i~sugestii \\
+  NF-7 & Spójność danych & Edycja wydatku jest atomowa, a~operacje wymagające rozliczonych sald są szeregowane względem zapisów finansowych, więc nie powstają stany częściowo zapisane. & testy integracyjne na bazie PostgreSQL \\
+  NF-8 & Odporność na błędy AI & Odpowiedź modelu niezgodna ze schematem, niepełna lub przekraczająca limit czasu nie jest zapisywana; użytkownik otrzymuje czytelny komunikat. & testy z~atrapą dostawcy \\
+  NF-9 & Pliki & Pojedynczy plik ma do 10~MiB, a~wydatek do 10 plików. Załączniki są udostępniane wyłącznie przez podpisane adresy URL ważne 5~minut. & testy integracyjne \\
+  NF-10 & Jednolite API & Dane wejściowe są walidowane wspólnymi schematami, a~każdy błąd ma ten sam format odpowiedzi. & testy integracyjne, kontrola typów \\
+  NF-11 & Utrzymywalność & Kod jest statycznie typowany i~zgodny z~jednolitym stylem; każda zmiana przechodzi przegląd w~\emph{pull requeście} i~kontrole CI. & GitHub Actions \\
+  NF-12 & Wdrażanie & Po scaleniu zmian do głównej gałęzi aplikacja jest wdrażana automatycznie, a~migracje bazy danych działają zarówno z~poprzednią, jak i~nową wersją serwera. & GitHub Actions \\
+\end{longtable}
+\end{small}
+
+\subsection{Uprawnienia ról}
+
+Uprawnienia członków gospodarstwa przedstawiono w~tab.~\ref{tab:uprawnienia}. Oznaczenie \enquote{wszyscy} obejmuje każdego bieżącego członka, a~\enquote{admin+} - administratora lub właściciela. Każdy bieżący członek może odczytywać wszystkie zasoby gospodarstwa. Osoby spoza gospodarstwa, w~tym byli członkowie, nie mają żadnych uprawnień.
+
+\begin{table}[H]
+  \centering
+  \caption{Uprawnienia ról w~gospodarstwie domowym}
+  \label{tab:uprawnienia}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}L@{}}
+    \toprule
+    Zasób & Tworzenie & Edycja & Usuwanie & Akcje \\
+    \midrule
+    Gospodarstwo & każdy zalogowany & admin+ (nazwa) & właściciel, po rozliczeniu & zapraszanie, zmiana ról, usuwanie członków: admin+; opuszczenie: wszyscy, po rozliczeniu \\
+    Moduły & - & admin+ & - & - \\
+    Kategorie & admin+ & admin+ & admin+, gdy nieużywana & - \\
+    Wydatki & wszyscy & autor lub admin+ & autor lub admin+ & - \\
+    Spłaty & strona lub admin+ & - & oczekujące: strona lub admin+ & potwierdzenie: odbiorca lub admin+ niebędący płacącym \\
+    Salda i~sugestie & - & - & - & - \\
+    Obowiązki & wszyscy & wszyscy & wszyscy & wykonanie, ponowne otwarcie: wszyscy \\
+    Lista zakupów & wszyscy & wszyscy & wszyscy & kupienie, cofnięcie, usunięcie kupionych: wszyscy \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

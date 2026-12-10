@@ -1,0 +1,308 @@
+\section{Projekt produktu programowego}
+
+\subsection{Architektura systemu}
+
+Architekturę opisano zgodnie z~modelem C4~\cite{c4model}, który przedstawia system na kolejnych poziomach szczegółowości. Diagram kontekstu (rys.~\ref{fig:c4-kontekst}) pokazuje HomeSplit jako całość, wraz z~użytkownikami i~systemami zewnętrznymi. Diagram kontenerów (rys.~\ref{fig:c4-kontenery}) pokazuje aplikacje i~magazyny danych, z~których system się składa. Rozmieszczenie kontenerów w~środowisku produkcyjnym przedstawiono na diagramie wdrożenia UML w~punkcie~\ref{sec:wdrozenie}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \cfourperson{user}{0,4.2}{Użytkownik}{członek lub administrator gospodarstwa domowego}
+    \node[c4 box=c4system, text width=3.8cm, minimum height=1.9cm] (sys) at (0,0) {\cfour{System}{HomeSplit}{wspólne wydatki, rozliczenia, obowiązki i~lista zakupów gospodarstwa}};
+    \node[c4 box=c4external] (mail) at (7.4,4.2) {\cfour{System zewnętrzny}{Usługa poczty e-mail}{Resend}};
+    \node[c4 box=c4external] (ai) at (7.4,0) {\cfour{System zewnętrzny}{Dostawca modeli AI}{OpenRouter, API zgodne z~OpenAI}};
+
+    \draw[c4 rel] (user) -- node[c4 lbl] {prowadzi wydatki, rozliczenia,\\obowiązki i~zakupy\\{[HTTPS]}} (sys);
+    \draw[c4 rel] (sys.north east) -- node[c4 lbl] {wysyła wiadomości\\{[HTTPS]}} (mail.south west);
+    \draw[c4 rel] (mail) -- node[c4 lbl] {dostarcza zaproszenia\\i~linki} (user);
+    \draw[c4 rel] (sys) -- node[c4 lbl] {odczyt paragonów,\\sugestie kategorii\\{[HTTPS]}} (ai);
+  \end{tikzpicture}
+  \caption{Diagram kontekstu systemu HomeSplit (C4, poziom 1)}
+  \label{fig:c4-kontekst}
+\end{figure}
+
+Użytkownik korzysta z~systemu wyłącznie przez przeglądarkę. System wysyła wiadomości e-mail (zaproszenia, linki weryfikacyjne i~linki do resetu hasła) przez zewnętrzną usługę poczty. Odczyt paragonów, sugestie kategorii i~dopasowanie zakupów zleca dostawcy modeli AI, ale tylko w~gospodarstwach, które włączyły moduł AI.
+
+Kod wszystkich kontenerów znajduje się w~jednym monorepozytorium, podzielonym na trzy pakiety:
+
+\begin{itemize}
+  \item \texttt{web} - aplikacja webowa w~Next.js i~React,
+  \item \texttt{backend} - serwer API w~NestJS,
+  \item \texttt{contracts} - wspólne kontrakty API: schematy Zod, typy, mapa endpointów oraz logika podziału kwot.
+\end{itemize}
+
+Pakiet \texttt{contracts} nie jest osobnym kontenerem, ponieważ nie działa samodzielnie: jest biblioteką wbudowywaną zarówno w~aplikację webową, jak i~w~serwer API.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}
+    \cfourperson{user}{0,5.0}{Użytkownik}{członek lub administrator gospodarstwa}
+    \node[c4 box=c4container] (spa) at (0,1.2) {\cfour{Kontener: React, TanStack Query}{Aplikacja w~przeglądarce}{ekrany aplikacji, formularze i~podgląd podziału kwot}};
+    \node[c4 box=c4container] (next) at (5.9,1.2) {\cfour{Kontener: Next.js}{Serwer aplikacji webowej}{dostarcza strony i~przekazuje żądania \texttt{/api/*} do serwera API}};
+    \node[c4 box=c4container] (api) at (11.8,1.2) {\cfour{Kontener: NestJS, Better Auth}{Serwer API}{logika biznesowa, uwierzytelnianie, autoryzacja i~walidacja}};
+    \node[c4 db=c4container] (files) at (0,-3.0) {\cfour{Kontener: Cloudflare R2}{Magazyn plików}{załączniki, miniatury i~awatary}};
+    \node[c4 db=c4container] (db) at (11.8,-3.0) {\cfour{Kontener: PostgreSQL}{Baza danych}{konta, gospodarstwa, wydatki, spłaty, obowiązki i~zakupy}};
+    \node[c4 box=c4external] (mail) at (18.6,3.6) {\cfour{System zewnętrzny}{Usługa poczty e-mail}{Resend}};
+    \node[c4 box=c4external] (ai) at (18.6,-1.2) {\cfour{System zewnętrzny}{Dostawca modeli AI}{OpenRouter}};
+
+    \coordinate (btop) at (0,2.7);
+    \begin{scope}[on background layer]
+      \node[c4 boundary, fit=(spa)(next)(api)(files)(db)(btop)] (boundary) {};
+    \end{scope}
+    \node[font=\scriptsize, anchor=south west, inner sep=4pt] at (boundary.south west) {\textbf{HomeSplit} [System]};
+
+    \draw[c4 rel] (user) -- node[c4 lbl] {używa\\{[HTTPS]}} (spa);
+    \draw[c4 rel] (spa) -- node[c4 lbl] {strony\\i~wywołania API\\{[HTTPS, JSON]}} (next);
+    \draw[c4 rel] (next) -- node[c4 lbl] {przekazuje\\\texttt{/api/*}\\{[HTTPS, JSON]}} (api);
+    \draw[c4 rel] (api) -- node[c4 lbl] {odczyt i~zapis\\{[SQL]}} (db);
+    \draw[c4 rel] ([xshift=-1cm]api.south) -- ++(0,-1.3) -| node[c4 lbl, pos=0.3] {zapis i~usuwanie plików, podpisane adresy\\{[API S3]}} ([xshift=1cm]files.north);
+    \draw[c4 rel] (spa) -- node[c4 lbl] {pobiera pliki\\{[HTTPS]}} (files);
+    \draw[c4 rel] (api.east) -- node[c4 lbl] {wysyła\\wiadomości\\{[HTTPS]}} (mail.south west);
+    \draw[c4 rel] (api.east) -- node[c4 lbl] {zadania AI\\{[HTTPS]}} (ai.north west);
+    \draw[c4 rel] (mail.north) |- node[c4 lbl, pos=0.75] {dostarcza zaproszenia i~linki} (user.east);
+  \end{tikzpicture}%
+  }
+  \caption{Diagram kontenerów systemu HomeSplit (C4, poziom 2)}
+  \label{fig:c4-kontenery}
+\end{figure}
+
+Aplikacja w~przeglądarce komunikuje się wyłącznie z~serwerem aplikacji webowej. Ten serwer przekierowuje żądania kierowane pod ścieżkę \texttt{/api/*} do serwera API, dzięki czemu aplikacja i~API mają wspólne pochodzenie (\emph{origin}), a~ciasteczka sesji są traktowane przez przeglądarkę jako własne. Serwer API odpowiada za całą logikę biznesową i~jako jedyny ma dostęp do bazy danych, magazynu plików, usługi poczty i~dostawcy modeli AI. Wyjątkiem są pliki: przeglądarka pobiera załączniki bezpośrednio z~magazynu plików, korzystając z~krótko ważnych, podpisanych adresów URL wystawianych przez serwer API, a~awatary z~publicznie dostępnego zasobnika. Lokalnie baza danych i~magazyn plików działają w~kontenerach Docker Compose.
+
+\subsection{Wdrożenie}
+\label{sec:wdrozenie}
+
+Środowisko produkcyjne korzysta z~usług kilku dostawców:
+
+\begin{itemize}
+  \item \textbf{Render} - dwie osobne usługi: serwer aplikacji webowej (Next.js) i~serwer API (NestJS);
+  \item \textbf{Neon} - zarządzana baza danych PostgreSQL;
+  \item \textbf{Cloudflare R2} - magazyn obiektów zgodny z~S3, z~dwoma zasobnikami: prywatnym na załączniki i~publicznym na awatary;
+  \item \textbf{Resend} - wysyłka wiadomości e-mail;
+  \item \textbf{OpenRouter} - dostęp do modeli AI.
+\end{itemize}
+
+Rozmieszczenie artefaktów na tych węzłach przedstawiono na diagramie wdrożenia UML~\cite{uml25} (rys.~\ref{fig:wdrozenie}). Węzły oznaczono prostopadłościanami ze stereotypem określającym ich rodzaj, artefakty - prostokątami ze stereotypem \enquote{artifact}, a~linie między węzłami to ścieżki komunikacji z~protokołem.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}
+    % GitHub
+    \umlnode{gh}{8.6,4.7}{9.2cm}{2.2cm}{platform}{GitHub}
+    \umlnode{actions}{8.6,4.4}{5cm}{1.1cm}{executionEnvironment}{GitHub Actions}
+    \node[uml artifact, anchor=east] at ([xshift=-0.15cm]actions.east) {«artifact»\\\texttt{ci.yml}};
+
+    % User device
+    \umlnode{device}{0,0}{3.8cm}{3.4cm}{device}{Urządzenie użytkownika}
+    \umlnode{browser}{0,-0.45}{3.2cm}{2.2cm}{executionEnvironment}{Przeglądarka}
+    \node[uml artifact, text width=2.5cm] at (0,-0.95) {«artifact»\\aplikacja React};
+
+    % Render
+    \umlnode{render}{8.6,0}{9.2cm}{3.4cm}{platform}{Render}
+    \umlnode{web}{6.3,-0.45}{3.6cm}{2.2cm}{executionEnvironment}{Node.js: usługa web}
+    \node[uml artifact, text width=2.8cm] at (6.3,-0.95) {«artifact»\\\texttt{web} (Next.js)};
+    \umlnode{api}{10.9,-0.45}{3.6cm}{2.2cm}{executionEnvironment}{Node.js: usługa API}
+    \node[uml artifact, text width=2.8cm] at (10.9,-0.95) {«artifact»\\\texttt{backend} (NestJS)};
+
+    % Neon, Resend, OpenRouter
+    \umlnode{neon}{17.0,2.6}{3.6cm}{2.4cm}{platform}{Neon}
+    \umlnode{pg}{17.0,2.25}{3.0cm}{1.3cm}{executionEnvironment}{PostgreSQL}
+    \umlnode{mail}{17.0,-0.45}{3.6cm}{1.2cm}{externalService}{Resend}
+    \umlnode{ai}{17.0,-2.5}{3.6cm}{1.2cm}{externalService}{OpenRouter}
+
+    % Cloudflare R2
+    \umlnode{r2}{8.6,-5.0}{9.2cm}{2.6cm}{platform}{Cloudflare R2}
+    \umlnode{att}{6.3,-5.35}{3.6cm}{1.3cm}{bucket}{załączniki (prywatny)}
+    \umlnode{av}{10.9,-5.35}{3.6cm}{1.3cm}{bucket}{awatary (publiczny)}
+
+    % Communication paths
+    \draw[uml path] (browser.east) -- node[uml path label, above] {HTTPS} (web.west);
+    \draw[uml path] (web.east) -- node[uml path label, above] {HTTPS} (api.west);
+    \draw[uml path] ([xshift=1.2cm]api.north) |- node[uml path label, pos=0.75, above] {TLS (SQL)} (pg.west);
+    \draw[uml path] (api.east) -- node[uml path label, above, pos=0.6] {HTTPS} (mail.west);
+    \draw[uml path] ([yshift=-0.6cm]api.east) -| ([xshift=-1.6cm]ai.west) -- node[uml path label, above] {HTTPS} (ai.west);
+    \draw[uml path] (api.south) -- node[uml path label, right] {HTTPS (API S3)} (av.north);
+    \draw[uml path] ([xshift=-1.2cm]api.south) |- ([yshift=1.6cm]att.north) -- (att.north);
+    \draw[uml path] ([xshift=0.5cm]browser.south) |- node[uml path label, pos=0.75, above] {HTTPS (podpisany URL)} (att.west);
+    \draw[uml path] ([xshift=-0.5cm]browser.south) -- ++(0,-5.75) -| node[uml path label, pos=0.25, below] {HTTPS} (av.south);
+    \draw[uml path] (actions.south) -- node[uml path label, right] {HTTPS (API Render)} (render.north);
+    \draw[uml path] (actions.east) -| node[uml path label, pos=0.25, above] {TLS (migracje)} (neon.north);
+  \end{tikzpicture}%
+  }
+  \caption{Diagram wdrożenia systemu HomeSplit (UML)}
+  \label{fig:wdrozenie}
+\end{figure}
+
+Awatary i~załączniki są przechowywane w~osobnych zasobnikach ze względu na model dostępu w~R2. W~Amazon S3 dostęp publiczny można ograniczyć do części zasobnika, np. jednego prefiksu, za pomocą polityki zasobnika lub list kontroli dostępu do obiektów. R2 nie obsługuje ani jednego, ani drugiego, a~dostęp publiczny włącza się dla całego zasobnika, przez domenę \texttt{r2.dev} lub własną domenę. Zasobnik z~awatarami jest więc udostępniony pod własną domeną i~przeglądarka pobiera z~niego pliki bez podpisu, a~zasobnik z~załącznikami pozostaje w~całości prywatny. Dzięki temu ustawienie publiczne nie obejmie przez pomyłkę załączników. Oba zasobniki obsługuje ten sam klient S3 z~jednym zestawem kluczy dostępu.
+
+Wdrożenie jest automatyczne. Po scaleniu zmian do głównej gałęzi GitHub Actions wykonuje kontrole: styl kodu, typy, budowanie oraz testy jednostkowe, integracyjne i~E2E. Gdy wszystkie przejdą, kolejne kroki wykonują się w~ustalonej kolejności:
+
+\begin{enumerate}
+  \item zastosowanie migracji na produkcyjnej bazie danych w~Neon;
+  \item wdrożenie nowej wersji serwera API na Render i~oczekiwanie, aż zacznie obsługiwać żądania;
+  \item wdrożenie nowej wersji aplikacji webowej.
+\end{enumerate}
+
+Kroki dotyczące serwera są pomijane, gdy zmiana nie obejmuje jego kodu, a~krok aplikacji webowej, gdy nie obejmuje jej kodu. Do chwili uruchomienia nowej wersji poprzednia wersja serwera obsługuje żądania na już zmienionym schemacie bazy, dlatego każda migracja musi działać z~obiema wersjami (wymaganie NF-12).
+
+\subsection{Decyzje architektoniczne}
+
+\begin{description}
+  \item[Wspólne kontrakty API.] Każdy endpoint jest opisany raz, w~pakiecie \texttt{contracts}, wraz ze schematami żądania i~odpowiedzi. Serwer waliduje na ich podstawie dane wejściowe, aplikacja webowa generuje z~nich typowane funkcje dostępu do API, a~atrapy API używane w~testach interfejsu korzystają z~tych samych schematów. Zmiana kontraktu jest od razu widoczna jako błąd typów po obu stronach.
+  \item[Wspólna logika podziału kwot.] Silnik podziału kosztów jest częścią pakietu \texttt{contracts}, z~którego korzystają klient i~serwer, więc formularz wydatku pokazuje dokładnie te kwoty, które zapisze serwer.
+  \item[Gospodarstwo jako organizacja Better Auth.] Biblioteka Better Auth dostarcza organizacje z~rolami, członkostwem i~zaproszeniami. Gospodarstwo domowe jest taką organizacją, a~dane aplikacji (ustawienia modułów, historia członkostwa, wydatki, listy) przechowywane są w~osobnych tabelach. Tabele pochodne uzupełniają wyzwalacze bazy danych, więc są aktualne niezależnie od tego, w~jaki sposób dodano członka.
+  \item[Salda liczone na żądanie.] Salda i~sugestie rozliczeń są wyliczane przy każdym żądaniu z~zapisanych wydatków i~potwierdzonych spłat. Brak pamięci podręcznej sald eliminuje ryzyko ich rozbieżności z~danymi źródłowymi.
+  \item[Szeregowanie operacji finansowych.] Każda transakcja zapisująca dane finansowe blokuje wiersz gospodarstwa w~trybie współdzielonym. Usunięcie gospodarstwa i~wyłączenie modułu wydatków, które wymagają rozliczonych sald, blokują ten wiersz w~trybie wyłącznym. Sprawdzenie sald i~zmiana, którą ono chroni, wykonują się w~jednej transakcji.
+  \item[Pliki poza bazą danych.] Załączniki i~awatary trafiają do magazynu obiektów zgodnego z~S3, a~baza przechowuje jedynie ich metadane. Załączniki są prywatne i~udostępniane przez podpisane adresy URL, a~awatary są przechowywane w~osobnym, publicznie dostępnym zasobniku.
+  \item[Wymienny dostawca AI.] Funkcje AI korzystają z~jednego wewnętrznego interfejsu, który komunikuje się z~dowolnym API zgodnym z~OpenAI. Dostawcę i~modele wybiera się w~konfiguracji, a~w~testach interfejs zastępuje deterministyczna atrapa.
+\end{description}
+
+\subsection{Architektura serwera API}
+
+Serwer API jest podzielony na moduły NestJS odpowiadające obszarom funkcjonalnym: gospodarstwa, użytkownicy, znajomi, kategorie wydatków, wydatki (z~rozliczeniami i~załącznikami), obowiązki, zakupy, pliki i~sztuczna inteligencja. Każdy moduł zawiera kontrolery, które jedynie wiążą trasy z~kontraktami, oraz serwisy z~logiką biznesową i~dostępem do bazy danych.
+
+Każde żądanie do gospodarstwa przechodzi kontrole w~stałej kolejności (tab.~\ref{tab:kontrole-zadan}), więc żądanie z~kilkoma błędami zawsze otrzymuje ten sam kod odpowiedzi. Wszystkie błędy aplikacji mają wspólny format \texttt{\{ code, message, details \}}, nadawany przez globalny filtr wyjątków.
+
+\begin{table}[H]
+  \centering
+  \caption{Kolejność kontroli żądania w~serwerze API}
+  \label{tab:kontrole-zadan}
+  \begin{tabularx}{\textwidth}{@{}clL@{}}
+    \toprule
+    Krok & Kontrola & Odpowiedź przy błędzie \\
+    \midrule
+    1 & ważna sesja użytkownika & 401 \\
+    2 & poprawny identyfikator gospodarstwa i~członkostwo & 400 lub 404 \\
+    3 & włączony moduł (dla zapisów) i~wymagana rola & 403 \\
+    4 & zgodność parametrów i~treści żądania ze schematem & 400 \\
+    5 & przynależność zasobu do gospodarstwa & 404 \\
+    6 & uprawnienie do konkretnego zasobu, np. bycie autorem wydatku & 403 \\
+    7 & poprawność odwołań do innych obiektów, np. członków & 400 \\
+    8 & konflikty stanu i~unikalności & 409 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Kroki 1-3 realizują strażnicy (\emph{guards}) NestJS, krok~4 - potoki walidujące (\emph{pipes}) oparte na schematach Zod, a~pozostałe kroki - serwisy. Osobie spoza gospodarstwa serwer odpowiada tak samo jak na zapytanie o~nieistniejące gospodarstwo, aby nie ujawniać istnienia cudzych danych.
+
+Współpracę opisanych elementów pokazuje przykład dodania nowego wydatku (rys.~\ref{fig:sekwencja-wydatek}). Wybrano to żądanie, ponieważ przechodzi przez wszystkie kontrole z~tab.~\ref{tab:kontrole-zadan}, a~jego obsługa obejmuje wyliczenie udziałów silnikiem podziału i~transakcję z~blokadą gospodarstwa, opisane w~punktach~\ref{sec:podzial-kwot} i~\ref{sec:rownolegle-zapisy}. Pozostałe żądania zapisujące dane gospodarstwa przebiegają według tego samego schematu, różnią się jedynie operacjami wykonywanymi przez serwis. Jeśli którakolwiek kontrola się nie powiedzie, filtr wyjątków zamienia błąd na odpowiedź z~odpowiednim kodem, a~transakcja, jeśli została rozpoczęta, jest wycofywana.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}
+    \def\xB{0}\def\xN{3.2}\def\xG{6.4}\def\xP{9.6}\def\xS{12.8}\def\xD{17.6}
+    \sdparticipant{\xB}{Przeglądarka}{-11.6}
+    \sdparticipant{\xN}{Serwer Next.js}{-11.6}
+    \sdparticipant{\xG}{Strażnik\\gospodarstwa}{-11.6}
+    \sdparticipant{\xP}{Potok\\walidujący}{-11.6}
+    \sdparticipant{\xS}{Serwis\\wydatków}{-11.6}
+    \sdparticipant{\xD}{PostgreSQL}{-11.6}
+
+    \sdcall{\xB}{\xN}{-1.0}{\texttt{POST \dots/expenses}}
+    \sdcall{\xN}{\xG}{-1.6}{przekazanie \texttt{/api/*}}
+    \sdframe{-1.3}{-2.0}{18.9}{-11.2}{alt}{[kontrole przechodzą]}
+    \sdself{\xG}{-2.9}{sesja, członkostwo, moduł, rola}
+    \sdcall{\xG}{\xP}{-3.7}{dane żądania}
+    \sdself{\xP}{-4.3}{walidacja schematem Zod}
+    \sdcall{\xP}{\xS}{-5.1}{\texttt{create(dane)}}
+    \sdcall{\xS}{\xD}{-5.7}{\texttt{BEGIN}, \texttt{FOR SHARE}}
+    \sdcall{\xS}{\xD}{-6.3}{członkowie i~kategoria}
+    \sdself{\xS}{-6.9}{\texttt{allocate()}: udziały}
+    \sdcall{\xS}{\xD}{-7.7}{\texttt{INSERT} wydatku}
+    \sdcall{\xS}{\xD}{-8.3}{\texttt{COMMIT}}
+    \sdreply{\xS}{\xN}{-8.9}{201 Created, wydatek}
+    \sdreply{\xN}{\xB}{-9.5}{201 Created}
+    \sdelse{-1.3}{18.9}{-9.9}{[błąd kontroli]}
+    \sdreply{\xG}{\xN}{-10.5}{4xx \texttt{\{ code, message, details \}}}
+    \sdreply{\xN}{\xB}{-10.9}{4xx}
+  \end{tikzpicture}%
+  }
+  \caption{Diagram sekwencji dodania wydatku}
+  \label{fig:sekwencja-wydatek}
+\end{figure}
+
+\subsection{Architektura aplikacji webowej}
+
+Aplikacja webowa korzysta z~routera App Router frameworka Next.js. Ekrany są pogrupowane według obszarów: strony publiczne, logowanie i~rejestracja, konto, znajomi oraz gospodarstwo, którego podstrony (wydatki, rozliczenia, obowiązki, zakupy, ustawienia) dzielą wspólną powłokę. Powłoka gospodarstwa zna rolę zalogowanego użytkownika, listę członków i~włączone moduły, więc każdy ekran ukrywa niedostępne akcje i~wyłączone moduły.
+
+Dane z~serwera pobierane są przez warstwę API wygenerowaną z~kontraktów i~buforowane przez TanStack Query, który odświeża je po zmianach. Formularze są obsługiwane przez TanStack Form z~walidacją opartą na tych samych schematach co serwer. Interfejs jest zbudowany z~komponentów shadcn/ui i~Tailwind CSS, projektowanych najpierw dla telefonu. Podczas rozwoju i~w~testach aplikacja może działać bez serwera API, ponieważ biblioteka MSW przechwytuje żądania i~odpowiada danymi zgodnymi z~kontraktami.
+
+\subsection{Model dziedziny}
+\label{sec:model-dziedziny}
+
+Pełny model dziedziny przedstawiono na diagramie klas UML~\cite{uml25}, który ze względu na rozmiar podzielono na trzy części. Rys.~\ref{fig:klasy-konta} obejmuje konta użytkowników, znajomości oraz gospodarstwa wraz z~członkostwem, zaproszeniami i~ustawieniami modułów. Rys.~\ref{fig:klasy-wydatki} obejmuje wydatki, spłaty, obowiązki i~listę zakupów, a~rys.~\ref{fig:klasy-paragony} pliki i~paragony. Klasy zdefiniowane w~innej części diagramu, np. \texttt{Household}, są pokazane bez atrybutów, z~nazwą pakietu, z~którego pochodzą.
+
+Klasy odpowiadają tabelom bazy danych, a~atrybuty - ich kolumnom. Klucze obce przedstawiono jako asocjacje z~krotnościami. Wyjątkiem są odwołania do użytkownika w~danych gospodarstwa, np. autor wydatku czy płatnik spłaty: ze względu na ich liczbę pokazano je jako atrybuty typu \texttt{User}, co w~UML jest równoważne asocjacji skierowanej do tej klasy. Strzałka na końcu asocjacji wskazuje kierunek nawigacji, a~nazwa przy końcu - rolę, jaką pełni wskazywana klasa, np. nadawca zaproszenia do znajomych. Wypełniony romb oznacza kompozycję: część nie istnieje bez całości i~jest usuwana razem z~nią, np. wydatek razem z~gospodarstwem, a~udziały razem z~wydatkiem. Typ \texttt{Int64} oznacza kwoty w~jednostkach podrzędnych waluty. Klasy \texttt{Verification} (jednorazowe tokeny weryfikacji adresu i~resetu hasła) oraz \texttt{StorageObjectDeletion} (kolejka obiektów do usunięcia z~magazynu plików) nie są powiązane z~innymi klasami.
+
+\begin{figure}[p]
+  \centering
+  \input{figures/uml/domain-model-accounts}
+  \caption{Diagram klas, część 1: konta, znajomi i~gospodarstwa}
+  \label{fig:klasy-konta}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \input{figures/uml/domain-model-expenses}
+  \caption{Diagram klas, część 2: wydatki, spłaty, obowiązki i~zakupy}
+  \label{fig:klasy-wydatki}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \input{figures/uml/domain-model-receipts}
+  \caption{Diagram klas, część 3: pliki i~paragony}
+  \label{fig:klasy-paragony}
+\end{figure}
+
+\clearpage
+
+\subsection{Projekt bazy danych}
+
+Dane przechowywane są w~relacyjnej bazie PostgreSQL. Schemat jest definiowany w~kodzie za pomocą Drizzle ORM, a~zmiany wprowadzane są migracjami. Tabele i~ich przeznaczenie zestawiono w~tab.~\ref{tab:tabele}, a~ich kolumny i~powiązania odpowiadają diagramowi klas z~punktu~\ref{sec:model-dziedziny}.
+
+\begin{table}[H]
+  \centering
+  \caption{Tabele bazy danych}
+  \label{tab:tabele}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}L@{}}
+    \toprule
+    Obszar & Tabele & Zawartość \\
+    \midrule
+    Konta i~gospodarstwa (Better Auth) & \texttt{user}, \texttt{session}, \texttt{account}, \texttt{verification}, \texttt{organization}, \texttt{member}, \texttt{invitation} & użytkownicy, sesje, hasła, tokeny, gospodarstwa, członkostwa z~rolami, zaproszenia \\
+    Gospodarstwa & \texttt{household\_features}, \texttt{household\_membership\_history} & włączone moduły, historia członkostwa \\
+    Wydatki & \texttt{expense\_categories}, \texttt{expenses}, \texttt{expense\_payers}, \texttt{expense\_allocation\_participants}, \texttt{expense\_splits} & kategorie, wydatki, płatnicy, dane wejściowe podziału, wyliczone udziały \\
+    Rozliczenia & \texttt{settlements} & spłaty wraz ze statusem potwierdzenia \\
+    Pliki & \texttt{attachments}, \texttt{expense\_attachments}, \texttt{storage\_object\_deletions} & metadane plików, powiązania z~wydatkami, kolejka usuwania obiektów z~magazynu \\
+    Obowiązki i~zakupy & \texttt{chores}, \texttt{shopping\_items} & obowiązki domowe, pozycje listy zakupów \\
+    Znajomi & \texttt{friend\_requests}, \texttt{friendships} & zaproszenia do znajomych, relacje znajomości \\
+    Sztuczna inteligencja & \texttt{ai\_usage} & dzienna liczba zapytań do AI w~gospodarstwie \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Przy projektowaniu schematu przyjęto następujące zasady:
+
+\begin{itemize}
+  \item kwoty są przechowywane w~kolumnach typu \texttt{bigint} jako liczby całkowite w~jednostkach podrzędnych waluty;
+  \item wydatek wraz z~płatnikami, danymi wejściowymi podziału i~wyliczonymi udziałami stanowi jedną całość, zapisywaną i~zastępowaną w~jednej transakcji;
+  \item klucze obce do gospodarstwa usuwają dane kaskadowo, natomiast klucze obce do użytkownika blokują usunięcie (\texttt{RESTRICT}), aby nie utracić historii rozliczeń;
+  \item historia członkostwa przechowuje każdą parę gospodarstwo-użytkownik, która kiedykolwiek wystąpiła, co pozwala rozliczać byłych członków bez nadawania im dostępu;
+  \item spłata nie odwołuje się do wydatku, dlatego edycja lub usunięcie wydatku nie zmienia zarejestrowanych spłat.
+\end{itemize}
+
+Do obsługi odczytu paragonów zaprojektowano dodatkowe tabele: \texttt{receipts} (szkic paragonu ze statusem przetwarzania, sprzedawcą, datą, walutą i~sumą), \texttt{receipt\_items} (pozycje z~ilością, ceną jednostkową, rabatem i~kwotą) oraz \texttt{receipt\_item\_assignments} (przypisanie pozycji do osób z~liczbą udziałów). Paragon jest powiązany z~załącznikiem, z~którego go odczytano, i~po zatwierdzeniu z~utworzonym wydatkiem.
+
+\subsection{Zastosowane wzorce projektowe}
+
+\begin{description}
+  \item[Moduły i~wstrzykiwanie zależności.] Serwer API składa się z~modułów NestJS, które deklarują swoje zależności, a~kontener wstrzykuje je do kontrolerów i~serwisów. Ułatwia to testowanie i~podmianę implementacji.
+  \item[Adapter.] Usługi zewnętrzne (dostawca AI, poczta e-mail i~magazyn plików) są ukryte za wewnętrznymi interfejsami z~wymiennymi sterownikami: produkcyjnym oraz testowym (atrapa AI, zapis wiadomości do dziennika, magazyn w~pamięci).
+  \item[Strategia.] Metody podziału kosztów (równy, procentowy, według udziałów, według kwot, z~korektami) są wymiennymi strategiami wyznaczania wag, po których następuje wspólny krok zaokrąglania metodą największych reszt.
+  \item[Agregat.] Wydatek z~płatnikami, danymi podziału i~udziałami jest traktowany jako jeden agregat: zmiana finansowa zastępuje go w~całości w~jednej transakcji, nigdy częściowo.
+  \item[Obiekt transferu danych.] Dane przesyłane między klientem a~serwerem opisują schematy z~pakietu kontraktów, oddzielone od struktury tabel bazy danych.
+  \item[Łańcuch kontroli żądań.] Strażnicy, potoki walidujące i~filtr wyjątków NestJS tworzą łańcuch, w~którym każdy element sprawdza jeden aspekt żądania (tab.~\ref{tab:kontrole-zadan}).
+  \item[Idempotentne akcje.] Akcje zmieniające stan, takie jak oznaczenie obowiązku jako wykonanego czy zakupu jako kupionego, można bezpiecznie powtórzyć: ponowne wykonanie nie zmienia wyniku.
+\end{description}

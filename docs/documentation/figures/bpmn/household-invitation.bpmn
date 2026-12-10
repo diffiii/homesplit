@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_household-invitation" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="PA" name="Administrator" processRef="Process_PA" />
+    <bpmn:participant id="PS" name="System HomeSplit" processRef="Process_PS" />
+    <bpmn:participant id="PM" name="Usługa poczty e-mail" />
+    <bpmn:participant id="PZ" name="Zaproszona osoba" processRef="Process_PZ" />
+    <bpmn:messageFlow id="Message_1" name="żądanie" sourceRef="Invite" targetRef="StartS" />
+    <bpmn:messageFlow id="Message_2" name="odmowa" sourceRef="Denied" targetRef="Invite" />
+    <bpmn:messageFlow id="Message_3" name="zaproszenie" sourceRef="Send" targetRef="PM" />
+    <bpmn:messageFlow id="Message_4" name="link" sourceRef="PM" targetRef="StartZ" />
+    <bpmn:messageFlow id="Message_5" name="przyjęcie" sourceRef="Accept" targetRef="Answer" />
+    <bpmn:messageFlow id="Message_6" name="odrzucenie" sourceRef="Reject" targetRef="Answer" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_PA" isExecutable="false">
+    <bpmn:startEvent id="StartA" name="Potrzeba dodania członka">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Invite" name="Zaproś osobę lub znajomego">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndA" name="Zaproszenie wysłane">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartA" targetRef="Invite" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Invite" targetRef="EndA" />
+  </bpmn:process>
+  <bpmn:process id="Process_PS" isExecutable="false">
+    <bpmn:startEvent id="StartS" name="Żądanie zaproszenia">
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="StartS_def" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Check" name="Sprawdź uprawnienia i limity">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Allowed" name="Dozwolone?">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Denied" name="Odmowa">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:messageEventDefinition id="Denied_def" />
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Save" name="Zapisz zaproszenie">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="Send" name="Wyślij wiadomość z linkiem">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="Wait">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="Answer" name="Odpowiedź">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Answer_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="Accepted" name="Przyjęte?">
+      <bpmn:incoming>Flow_12</bpmn:incoming>
+      <bpmn:outgoing>Flow_13</bpmn:outgoing>
+      <bpmn:outgoing>Flow_15</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="AddMember" name="Dodaj członka do gospodarstwa">
+      <bpmn:incoming>Flow_13</bpmn:incoming>
+      <bpmn:outgoing>Flow_14</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndMember" name="Nowy członek gospodarstwa">
+      <bpmn:incoming>Flow_14</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="MarkRejected" name="Oznacz zaproszenie jako odrzucone">
+      <bpmn:incoming>Flow_15</bpmn:incoming>
+      <bpmn:outgoing>Flow_16</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndRejectedS" name="Zaproszenie odrzucone">
+      <bpmn:incoming>Flow_16</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="Expired" name="Upływ terminu ważności">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="Expired_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="EndExpired" name="Zaproszenie wygasło">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="StartS" targetRef="Check" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Check" targetRef="Allowed" />
+    <bpmn:sequenceFlow id="Flow_5" name="nie" sourceRef="Allowed" targetRef="Denied" />
+    <bpmn:sequenceFlow id="Flow_6" name="tak" sourceRef="Allowed" targetRef="Save" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Save" targetRef="Send" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Send" targetRef="Wait" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="Wait" targetRef="Answer" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="Wait" targetRef="Expired" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Expired" targetRef="EndExpired" />
+    <bpmn:sequenceFlow id="Flow_12" sourceRef="Answer" targetRef="Accepted" />
+    <bpmn:sequenceFlow id="Flow_13" name="tak" sourceRef="Accepted" targetRef="AddMember" />
+    <bpmn:sequenceFlow id="Flow_14" sourceRef="AddMember" targetRef="EndMember" />
+    <bpmn:sequenceFlow id="Flow_15" name="nie" sourceRef="Accepted" targetRef="MarkRejected" />
+    <bpmn:sequenceFlow id="Flow_16" sourceRef="MarkRejected" targetRef="EndRejectedS" />
+  </bpmn:process>
+  <bpmn:process id="Process_PZ" isExecutable="false">
+    <bpmn:startEvent id="StartZ" name="Wiadomość z zaproszeniem">
+      <bpmn:outgoing>Flow_17</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="StartZ_def" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="Open" name="Otwórz link z zaproszenia">
+      <bpmn:incoming>Flow_17</bpmn:incoming>
+      <bpmn:outgoing>Flow_18</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="HasAccount" name="Ma konto?">
+      <bpmn:incoming>Flow_18</bpmn:incoming>
+      <bpmn:outgoing>Flow_19</bpmn:outgoing>
+      <bpmn:outgoing>Flow_20</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="SignIn" name="Zaloguj się">
+      <bpmn:incoming>Flow_19</bpmn:incoming>
+      <bpmn:outgoing>Flow_21</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="SignUp" name="Załóż konto i potwierdź e-mail">
+      <bpmn:incoming>Flow_20</bpmn:incoming>
+      <bpmn:outgoing>Flow_22</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Join">
+      <bpmn:incoming>Flow_21</bpmn:incoming>
+      <bpmn:incoming>Flow_22</bpmn:incoming>
+      <bpmn:outgoing>Flow_23</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Decide" name="Przyjąć?">
+      <bpmn:incoming>Flow_23</bpmn:incoming>
+      <bpmn:outgoing>Flow_24</bpmn:outgoing>
+      <bpmn:outgoing>Flow_26</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Accept" name="Przyjmij zaproszenie">
+      <bpmn:incoming>Flow_24</bpmn:incoming>
+      <bpmn:outgoing>Flow_25</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndJoined" name="Dołączono do gospodarstwa">
+      <bpmn:incoming>Flow_25</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Reject" name="Odrzuć zaproszenie">
+      <bpmn:incoming>Flow_26</bpmn:incoming>
+      <bpmn:outgoing>Flow_27</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndDeclined" name="Zaproszenie odrzucone">
+      <bpmn:incoming>Flow_27</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_17" sourceRef="StartZ" targetRef="Open" />
+    <bpmn:sequenceFlow id="Flow_18" sourceRef="Open" targetRef="HasAccount" />
+    <bpmn:sequenceFlow id="Flow_19" name="tak" sourceRef="HasAccount" targetRef="SignIn" />
+    <bpmn:sequenceFlow id="Flow_20" name="nie" sourceRef="HasAccount" targetRef="SignUp" />
+    <bpmn:sequenceFlow id="Flow_21" sourceRef="SignIn" targetRef="Join" />
+    <bpmn:sequenceFlow id="Flow_22" sourceRef="SignUp" targetRef="Join" />
+    <bpmn:sequenceFlow id="Flow_23" sourceRef="Join" targetRef="Decide" />
+    <bpmn:sequenceFlow id="Flow_24" name="tak" sourceRef="Decide" targetRef="Accept" />
+    <bpmn:sequenceFlow id="Flow_25" sourceRef="Accept" targetRef="EndJoined" />
+    <bpmn:sequenceFlow id="Flow_26" name="nie" sourceRef="Decide" targetRef="Reject" />
+    <bpmn:sequenceFlow id="Flow_27" sourceRef="Reject" targetRef="EndDeclined" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1">
+      <bpmndi:BPMNShape id="PA_di" bpmnElement="PA" isHorizontal="true"><dc:Bounds x="0" y="0" width="1400" height="130" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PS_di" bpmnElement="PS" isHorizontal="true"><dc:Bounds x="0" y="160" width="1400" height="300" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PM_di" bpmnElement="PM" isHorizontal="true"><dc:Bounds x="0" y="490" width="1400" height="60" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PZ_di" bpmnElement="PZ" isHorizontal="true"><dc:Bounds x="0" y="580" width="1400" height="230" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartA_di" bpmnElement="StartA"><dc:Bounds x="82.0" y="47.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Invite_di" bpmnElement="Invite"><dc:Bounds x="175.0" y="25.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndA_di" bpmnElement="EndA"><dc:Bounds x="362.0" y="47.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartS_di" bpmnElement="StartS"><dc:Bounds x="197.0" y="297.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Check_di" bpmnElement="Check"><dc:Bounds x="285.0" y="275.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Allowed_di" bpmnElement="Allowed" isMarkerVisible="true"><dc:Bounds x="455.0" y="290.0" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="430" y="343" width="100" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Denied_di" bpmnElement="Denied"><dc:Bounds x="462.0" y="197.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="505" y="208" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Save_di" bpmnElement="Save"><dc:Bounds x="555.0" y="275.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Send_di" bpmnElement="Send"><dc:Bounds x="695.0" y="275.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Wait_di" bpmnElement="Wait"><dc:Bounds x="855.0" y="290.0" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Answer_di" bpmnElement="Answer"><dc:Bounds x="962.0" y="297.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1000" y="285" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Accepted_di" bpmnElement="Accepted" isMarkerVisible="true"><dc:Bounds x="1055.0" y="290.0" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1030" y="271" width="100" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AddMember_di" bpmnElement="AddMember"><dc:Bounds x="1145.0" y="275.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndMember_di" bpmnElement="EndMember"><dc:Bounds x="1312.0" y="297.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="MarkRejected_di" bpmnElement="MarkRejected"><dc:Bounds x="1145.0" y="370.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndRejectedS_di" bpmnElement="EndRejectedS"><dc:Bounds x="1312.0" y="392.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Expired_di" bpmnElement="Expired"><dc:Bounds x="962.0" y="197.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndExpired_di" bpmnElement="EndExpired"><dc:Bounds x="1312.0" y="197.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartZ_di" bpmnElement="StartZ"><dc:Bounds x="112.0" y="632.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Open_di" bpmnElement="Open"><dc:Bounds x="195.0" y="610.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="HasAccount_di" bpmnElement="HasAccount" isMarkerVisible="true"><dc:Bounds x="355.0" y="625.0" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="330" y="606" width="100" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SignIn_di" bpmnElement="SignIn"><dc:Bounds x="445.0" y="610.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SignUp_di" bpmnElement="SignUp"><dc:Bounds x="445.0" y="710.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Join_di" bpmnElement="Join" isMarkerVisible="true"><dc:Bounds x="595.0" y="625.0" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Decide_di" bpmnElement="Decide" isMarkerVisible="true"><dc:Bounds x="735.0" y="625.0" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="710" y="606" width="100" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Accept_di" bpmnElement="Accept"><dc:Bounds x="925.0" y="610.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndJoined_di" bpmnElement="EndJoined"><dc:Bounds x="1072.0" y="632.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Reject_di" bpmnElement="Reject"><dc:Bounds x="1095.0" y="710.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndDeclined_di" bpmnElement="EndDeclined"><dc:Bounds x="1252.0" y="732.0" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="118.0" y="65.0" /><di:waypoint x="175.0" y="65.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="285.0" y="65.0" /><di:waypoint x="362.0" y="65.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="233.0" y="315.0" /><di:waypoint x="285.0" y="315.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="395.0" y="315.0" /><di:waypoint x="455.0" y="315.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="480.0" y="290.0" /><di:waypoint x="480.0" y="233.0" /><bpmndi:BPMNLabel><dc:Bounds x="488" y="265" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="505.0" y="315.0" /><di:waypoint x="555.0" y="315.0" /><bpmndi:BPMNLabel><dc:Bounds x="510" y="296" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="665.0" y="315.0" /><di:waypoint x="695.0" y="315.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="805.0" y="315.0" /><di:waypoint x="855.0" y="315.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="905.0" y="315.0" /><di:waypoint x="962.0" y="315.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="880.0" y="290.0" /><di:waypoint x="880.0" y="215.0" /><di:waypoint x="962.0" y="215.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="998.0" y="215.0" /><di:waypoint x="1312.0" y="215.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12"><di:waypoint x="998.0" y="315.0" /><di:waypoint x="1055.0" y="315.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13"><di:waypoint x="1105.0" y="315.0" /><di:waypoint x="1145.0" y="315.0" /><bpmndi:BPMNLabel><dc:Bounds x="1110" y="296" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14"><di:waypoint x="1255.0" y="315.0" /><di:waypoint x="1312.0" y="315.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15"><di:waypoint x="1080.0" y="340.0" /><di:waypoint x="1080.0" y="410.0" /><di:waypoint x="1145.0" y="410.0" /><bpmndi:BPMNLabel><dc:Bounds x="1088" y="350" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16"><di:waypoint x="1255.0" y="410.0" /><di:waypoint x="1312.0" y="410.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17"><di:waypoint x="148.0" y="650.0" /><di:waypoint x="195.0" y="650.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_18_di" bpmnElement="Flow_18"><di:waypoint x="305.0" y="650.0" /><di:waypoint x="355.0" y="650.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_19_di" bpmnElement="Flow_19"><di:waypoint x="405.0" y="650.0" /><di:waypoint x="445.0" y="650.0" /><bpmndi:BPMNLabel><dc:Bounds x="410" y="631" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_20_di" bpmnElement="Flow_20"><di:waypoint x="380.0" y="675.0" /><di:waypoint x="380.0" y="750.0" /><di:waypoint x="445.0" y="750.0" /><bpmndi:BPMNLabel><dc:Bounds x="388" y="685" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_21_di" bpmnElement="Flow_21"><di:waypoint x="555.0" y="650.0" /><di:waypoint x="595.0" y="650.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_22_di" bpmnElement="Flow_22"><di:waypoint x="555.0" y="750.0" /><di:waypoint x="620.0" y="750.0" /><di:waypoint x="620.0" y="675.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_23_di" bpmnElement="Flow_23"><di:waypoint x="645.0" y="650.0" /><di:waypoint x="735.0" y="650.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_24_di" bpmnElement="Flow_24"><di:waypoint x="785.0" y="650.0" /><di:waypoint x="925.0" y="650.0" /><bpmndi:BPMNLabel><dc:Bounds x="790" y="631" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_25_di" bpmnElement="Flow_25"><di:waypoint x="1035.0" y="650.0" /><di:waypoint x="1072.0" y="650.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_26_di" bpmnElement="Flow_26"><di:waypoint x="760.0" y="675.0" /><di:waypoint x="760.0" y="750.0" /><di:waypoint x="1095.0" y="750.0" /><bpmndi:BPMNLabel><dc:Bounds x="768" y="685" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_27_di" bpmnElement="Flow_27"><di:waypoint x="1205.0" y="750.0" /><di:waypoint x="1252.0" y="750.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_1_di" bpmnElement="Message_1"><di:waypoint x="215" y="105.0" /><di:waypoint x="215" y="297.0" /><bpmndi:BPMNLabel><dc:Bounds x="222" y="200" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_2_di" bpmnElement="Message_2"><di:waypoint x="480" y="197.0" /><di:waypoint x="480" y="145" /><di:waypoint x="255" y="145" /><di:waypoint x="255" y="105.0" /><bpmndi:BPMNLabel><dc:Bounds x="330" y="130" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_3_di" bpmnElement="Message_3"><di:waypoint x="750.0" y="355.0" /><di:waypoint x="750.0" y="490" /><bpmndi:BPMNLabel><dc:Bounds x="757" y="420" width="70" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_4_di" bpmnElement="Message_4"><di:waypoint x="130.0" y="550" /><di:waypoint x="130.0" y="632.0" /><bpmndi:BPMNLabel><dc:Bounds x="137" y="560" width="40" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_5_di" bpmnElement="Message_5"><di:waypoint x="965" y="610.0" /><di:waypoint x="965" y="333.0" /><bpmndi:BPMNLabel><dc:Bounds x="905" y="440" width="55" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Message_6_di" bpmnElement="Message_6"><di:waypoint x="1150" y="710.0" /><di:waypoint x="1150" y="567" /><di:waypoint x="995" y="567" /><di:waypoint x="995" y="333.0" /><bpmndi:BPMNLabel><dc:Bounds x="1005" y="440" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
