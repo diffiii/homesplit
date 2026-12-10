@@ -155,6 +155,33 @@ function Controls({
         ) : null}
       </Section>
 
+      <Section title="AI">
+        <p className="text-muted-foreground text-sm">
+          Whether the server has an AI provider, as the backend's{" "}
+          <code>AI_*</code> settings decide, and each household's daily limit.
+        </p>
+        <Choice
+          label="Provider"
+          onSelect={(value) => {
+            controls.setAiAvailable(value === "configured");
+            onChange();
+          }}
+          options={["configured", "missing"]}
+          value={controls.aiAvailable ? "configured" : "missing"}
+        />
+        <Button
+          className="self-start"
+          onClick={() => {
+            controls.exhaustAiRequests();
+            onChange();
+          }}
+          size="sm"
+          variant="outline"
+        >
+          Use up today's AI requests
+        </Button>
+      </Section>
+
       <Section title="Network">
         <p className="text-muted-foreground text-sm">
           Applies to the application routes; Better Auth only gets the latency,

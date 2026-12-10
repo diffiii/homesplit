@@ -53,7 +53,7 @@ const FAILURE_MESSAGES: Record<ReceiptFailureCode, string> = {
     "AI is turned off for this household, so the receipt can't be read. An admin can turn it on in settings.",
   AI_UNAVAILABLE: "Reading receipts isn't available right now.",
   AI_LIMIT_EXCEEDED:
-    "The household has used up today's AI requests. You can try again tomorrow.",
+    "The household had used all of that day's AI requests when it was scanned.",
   AI_TIMEOUT: "Reading the receipt took too long.",
   AI_PROVIDER_ERROR: "The AI provider couldn't read the receipt.",
   AI_INVALID_OUTPUT: "The receipt couldn't be read reliably.",

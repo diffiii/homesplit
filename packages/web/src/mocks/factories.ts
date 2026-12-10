@@ -65,6 +65,7 @@ export function defaultCategories(
 
 export function emptyState(): MockState {
   return {
+    ai: { available: true, dailyRequestLimit: 50, usage: [] },
     sessionUserId: null,
     otherSessions: [],
     users: [],

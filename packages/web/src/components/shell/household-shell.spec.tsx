@@ -212,4 +212,27 @@ describe("HouseholdShell", () => {
       await screen.findByRole("heading", { name: "Overview" })
     ).toBeVisible();
   });
+
+  it("still shows the household, without AI, when the AI status fails to load", async () => {
+    const flat = household("Flat on Piękna");
+    flat.features.ai = true;
+    server.use(
+      http.get("*/api/households/:householdId/ai", () =>
+        HttpResponse.json(
+          { code: "NOT_FOUND", message: "Gone" },
+          { status: 404 }
+        )
+      )
+    );
+    renderShell(flat.id, <SettingsPage />, "settings");
+
+    expect(
+      await screen.findByRole("heading", { name: "Settings" })
+    ).toBeVisible();
+    expect(
+      screen.getByRole("switch", { name: "AI" })
+    ).toHaveAccessibleDescription(
+      expect.stringContaining("AI isn't set up on this HomeSplit server")
+    );
+  });
 });

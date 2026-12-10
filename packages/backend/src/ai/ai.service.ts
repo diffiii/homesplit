@@ -1,5 +1,6 @@
+import type { AiStatus } from "@homesplit/contracts";
 import { Inject, Injectable } from "@nestjs/common";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { db } from "@/db";
 import { aiUsage, householdFeatures } from "@/db/schema";
@@ -31,6 +32,30 @@ export class AiService {
    */
   async assertAvailable(householdId: string): Promise<void> {
     await this.availableClient(householdId);
+  }
+
+  /**
+   * Whether AI is configured and how much of today's limit the household has
+   * used. Reads only; the `ai` flag is in `household_features`, apart from this.
+   */
+  async status(householdId: string): Promise<AiStatus> {
+    const now = new Date();
+    const [row] = await db
+      .select({ requests: aiUsage.requests })
+      .from(aiUsage)
+      .where(
+        and(
+          eq(aiUsage.organizationId, householdId),
+          eq(aiUsage.day, utcDay(now))
+        )
+      )
+      .limit(1);
+    return {
+      available: this.client !== null,
+      dailyRequestLimit: aiConfig.dailyRequestLimit,
+      requestsToday: row?.requests ?? 0,
+      resetsAt: nextUtcDay(now).toISOString(),
+    };
   }
 
   private async availableClient(householdId: string): Promise<AiClient> {
@@ -69,7 +94,7 @@ async function consumeRequest(
     .insert(aiUsage)
     .values({
       organizationId: householdId,
-      day: now.toISOString().slice(0, 10),
+      day: utcDay(now),
       requests: 1,
     })
     .onConflictDoUpdate({
@@ -79,12 +104,18 @@ async function consumeRequest(
     })
     .returning({ requests: aiUsage.requests });
   if (rows.length === 0) {
-    const resetsAt = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
-    );
     throw aiError(429, "AI_LIMIT_EXCEEDED", "Daily AI request limit reached", {
       limit,
-      resetsAt: resetsAt.toISOString(),
+      resetsAt: nextUtcDay(now).toISOString(),
     });
   }
 }
+
+/** The `ai_usage.day` a request at `now` counts towards. */
+const utcDay = (now: Date): string => now.toISOString().slice(0, 10);
+
+/** When the limit starts again: the next UTC midnight. */
+const nextUtcDay = (now: Date): Date =>
+  new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
+  );

@@ -314,6 +314,31 @@ describe("application routes", () => {
     });
   });
 
+  it("report the AI status and answer AI_LIMIT_EXCEEDED once it's used up", async () => {
+    await api("updateHouseholdFeatures", { ...flat(), body: { ai: true } });
+    db.state.ai.dailyRequestLimit = 1;
+    const ask = () =>
+      api("suggestExpenseCategory", { ...flat(), body: { name: "Pizza" } });
+
+    await ask();
+    await expect(api("getAiStatus", flat())).resolves.toMatchObject({
+      available: true,
+      dailyRequestLimit: 1,
+      requestsToday: 1,
+    });
+    await expect(failure(ask())).resolves.toMatchObject({
+      status: 429,
+      code: "AI_LIMIT_EXCEEDED",
+      details: { limit: 1 },
+    });
+
+    db.state.ai.available = false;
+    await expect(failure(ask())).resolves.toMatchObject({
+      status: 503,
+      code: "AI_UNAVAILABLE",
+    });
+  });
+
   it("suggest a category from the text while the ai module is on", async () => {
     const ask = (name: string) =>
       api("suggestExpenseCategory", { ...flat(), body: { name } });

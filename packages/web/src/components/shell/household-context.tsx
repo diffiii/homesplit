@@ -1,6 +1,7 @@
 "use client";
 
 import type {
+  AiStatus,
   FeatureId,
   HouseholdFeatures,
   Settlement,
@@ -8,6 +9,7 @@ import type {
 } from "@homesplit/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, use, useMemo } from "react";
+import { aiStatusQuery } from "@/lib/ai";
 import type { HouseholdRole } from "@/lib/api/auth-client";
 import { pendingSettlementsQuery } from "@/lib/api/expense-queries";
 import type {
@@ -22,6 +24,8 @@ import {
 
 /** What the shell loads once for every page of a household. */
 export interface HouseholdData {
+  /** Whether the server can serve AI, and the household's usage today. */
+  ai: AiStatus;
   features: HouseholdFeatures;
   household: HouseholdDetails;
   members: readonly HouseholdMember[];
@@ -56,6 +60,26 @@ export function useHouseholdId(): string {
  */
 export function useFeatureEnabled(feature: FeatureId): boolean {
   return useHousehold().features[feature];
+}
+
+/**
+ * Whether AI features are shown: the household turned `ai` on and the server
+ * has a provider. Every AI feature checks this, never the flag alone.
+ */
+export function useAiEnabled(): boolean {
+  const { features, ai } = useHousehold();
+  return features.ai && ai.available;
+}
+
+/**
+ * The AI status, asked for again whenever a screen using it mounts, since
+ * every AI request changes the usage. For screens that act on the limit; the
+ * shell's copy may be a little older.
+ */
+export function useFreshAiStatus(): AiStatus {
+  const { household, ai } = useHousehold();
+  const { data } = useQuery({ ...aiStatusQuery(household.id), staleTime: 0 });
+  return data ?? ai;
 }
 
 /** What the caller may do here; see `permissionsFor`. */

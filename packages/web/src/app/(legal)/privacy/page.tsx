@@ -68,16 +68,19 @@ export default function PrivacyPage() {
       <LegalSection id="ai-heading" title="AI features">
         <p>
           AI is off in every household until one of its admins turns it on. When
-          it&apos;s on, HomeSplit can suggest a category for an expense and read
-          the items on a receipt photo.
+          it&apos;s on, HomeSplit can suggest a category for an expense, read
+          the items on a receipt photo, and suggest which shopping-list items a
+          receipt bought.
         </p>
         <p>
           For that, HomeSplit sends Anthropic, the company that makes the Claude
           models, only what the task needs: an expense&apos;s name, description,
-          and attached file, or the receipt photo. It never sends names, email
-          addresses, or IDs. Anthropic doesn&apos;t use this data to train its
-          models and deletes it within 30 days. HomeSplit doesn&apos;t store or
-          log what it sends to the model or what comes back.
+          and attached file, the receipt photo, and the names of the
+          household&apos;s expense categories and shopping-list items. It never
+          sends names, email addresses, or IDs. Anthropic doesn&apos;t use this
+          data to train its models and deletes it within 30 days. HomeSplit
+          doesn&apos;t store or log what it sends to the model or what comes
+          back.
         </p>
         <p>
           What the AI suggests is only a suggestion: a member checks it before

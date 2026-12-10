@@ -1,5 +1,6 @@
 "use client";
 
+import type { AiStatus } from "@homesplit/contracts";
 import { matchQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { UsersIcon } from "lucide-react";
@@ -23,6 +24,7 @@ import {
   SidebarProvider,
 } from "@/components/ui/sidebar";
 import { useRequiredSession } from "@/hooks/use-required-session";
+import { aiStatusQuery, isAiStatusError, refreshAiStatus } from "@/lib/ai";
 import { isApiRequestError } from "@/lib/api/api-error";
 import { pendingSettlementsQuery } from "@/lib/api/expense-queries";
 import {
@@ -49,6 +51,14 @@ interface HouseholdShellProps {
   householdId: string;
 }
 
+/** What the shell assumes when the AI status can't be loaded: AI hidden, nothing used. */
+const AI_UNKNOWN: AiStatus = {
+  available: false,
+  dailyRequestLimit: 1,
+  requestsToday: 0,
+  resetsAt: new Date(0).toISOString(),
+};
+
 const featuresQuery = (householdId: string) =>
   endpointQuery("getHouseholdFeatures", { params: { householdId } });
 
@@ -72,6 +82,10 @@ function useHouseholdState(householdId: string): HouseholdState {
   const session = useRequiredSession();
   const household = useQuery(householdQueries.get(householdId));
   const features = useQuery(featuresQuery(householdId));
+  const ai = useQuery(aiStatusQuery(householdId));
+  // AI is optional: a failed status hides AI features rather than the household.
+  // A refetch after a failure is `pending` again, so count any failure so far.
+  const aiSettled = ai.data !== undefined || ai.errorUpdateCount > 0;
   const userId = session.data?.user.id;
   const member = household.data?.members.find(
     (candidate) => candidate.userId === userId
@@ -80,16 +94,17 @@ function useHouseholdState(householdId: string): HouseholdState {
 
   const data = useMemo<HouseholdData | null>(
     () =>
-      household.data && features.data && userId && role
+      household.data && features.data && aiSettled && userId && role
         ? {
             household: household.data,
             members: household.data.members,
             features: features.data,
+            ai: ai.data ?? AI_UNKNOWN,
             userId,
             role,
           }
         : null,
-    [household.data, features.data, userId, role]
+    [household.data, features.data, ai.data, aiSettled, userId, role]
   );
 
   if (
@@ -127,9 +142,11 @@ function useHouseholdState(householdId: string): HouseholdState {
 /**
  * Check the membership again whenever a request for this household answers
  * 404, as every household route does once the caller has left or been
- * removed, so the not-found page replaces the shell.
+ * removed, so the not-found page replaces the shell. Likewise, check the AI
+ * status and flags again when an AI request finds the limit used up, no
+ * provider, or `ai` turned off, so AI features hide or explain themselves.
  */
-function useRecheckMembershipOn404(householdId: string): void {
+function useRecheckOnErrors(householdId: string): void {
   const queryClient = useQueryClient();
   useEffect(() => {
     const scope = { queryKey: queryKeys.household(householdId) };
@@ -138,6 +155,9 @@ function useRecheckMembershipOn404(householdId: string): void {
         queryClient.invalidateQueries({
           queryKey: householdQueries.get(householdId).queryKey,
         });
+      }
+      if (isAiStatusError(error)) {
+        refreshAiStatus(queryClient, householdId);
       }
     };
     const stopQueries = queryClient.getQueryCache().subscribe((event) => {
@@ -172,7 +192,7 @@ export function HouseholdShell({ householdId, children }: HouseholdShellProps) {
     householdId,
     state.status === "ready" ? state.data : null
   );
-  useRecheckMembershipOn404(householdId);
+  useRecheckOnErrors(householdId);
   const ready = state.status === "ready";
 
   // Signing in opens this household again next time.

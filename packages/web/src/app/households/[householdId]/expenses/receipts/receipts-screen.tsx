@@ -12,12 +12,15 @@ import { PageHeader } from "@/components/page-header";
 import { QueryState } from "@/components/query-state";
 import {
   useFeatureEnabled,
+  useFreshAiStatus,
+  useHousehold,
   useHouseholdId,
   useUserName,
 } from "@/components/shell/household-context";
-import { receiptPath } from "@/components/shell/household-nav";
+import { householdPath, receiptPath } from "@/components/shell/household-nav";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { formatAiReset, isAiLimitReached } from "@/lib/ai";
 import { receiptListQuery } from "@/lib/api/receipt-queries";
 import { formatIsoDate, formatRelativeTime } from "@/lib/dates";
 import {
@@ -34,9 +37,13 @@ import { ScanReceiptDialog } from "./scan-receipt-dialog";
 export function ReceiptsScreen() {
   const householdId = useHouseholdId();
   const enabled = useFeatureEnabled("expenses");
-  const ai = useFeatureEnabled("ai");
+  const { features } = useHousehold();
+  const aiStatus = useFreshAiStatus();
+  const ai = features.ai && aiStatus.available;
+  // A receipt scanned now would only fail with AI_LIMIT_EXCEEDED.
+  const limited = ai && isAiLimitReached(aiStatus);
   const list = useQuery(receiptListQuery(householdId));
-  const scan = enabled ? <ScanReceiptDialog disabled={!ai} /> : null;
+  const scan = enabled ? <ScanReceiptDialog disabled={!ai || limited} /> : null;
 
   return (
     <>
@@ -51,8 +58,28 @@ export function ReceiptsScreen() {
           <SparklesIcon aria-hidden />
           <AlertTitle>Scanning needs AI</AlertTitle>
           <AlertDescription>
-            AI is turned off for this household. An admin can turn it on in
-            settings. Drafts you already have can still be edited.
+            {aiStatus.available
+              ? "AI is turned off for this household. An admin can turn it on in settings."
+              : "AI isn't set up on this HomeSplit server."}{" "}
+            Drafts you already have can still be edited, and you can{" "}
+            <Link href={`${householdPath(householdId, "expenses")}/new`}>
+              add an expense by hand
+            </Link>
+            .
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {enabled && limited ? (
+        <Alert>
+          <SparklesIcon aria-hidden />
+          <AlertTitle>Today's AI requests are used up</AlertTitle>
+          <AlertDescription>
+            Scanning works again {formatAiReset(aiStatus.resetsAt)}. Until then,
+            drafts you already have can still be edited, and you can{" "}
+            <Link href={`${householdPath(householdId, "expenses")}/new`}>
+              add an expense by hand
+            </Link>
+            .
           </AlertDescription>
         </Alert>
       ) : null}
@@ -74,7 +101,7 @@ export function ReceiptsScreen() {
             </ul>
           ) : (
             <EmptyState
-              action={ai ? scan : null}
+              action={ai && !limited ? scan : null}
               description="Scan a receipt and HomeSplit reads its items into a draft you can check and fix."
               icon={ScanLineIcon}
               title="No receipt drafts"

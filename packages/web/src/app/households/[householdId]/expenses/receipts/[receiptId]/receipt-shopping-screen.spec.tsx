@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { HouseholdShell } from "@/components/shell/household-shell";
+import { exhaustAiRequests } from "@/mocks/api/ai";
 import type { MockReceipt, MockShoppingItem } from "@/mocks/db";
 import { expectNoAxeViolations } from "@/test/axe";
 import { db, server } from "@/test/mock-server";
@@ -240,7 +241,29 @@ describe("ReceiptShoppingScreen", () => {
     renderShopping(id);
 
     expect(await screen.findByText("Couldn't suggest items")).toBeVisible();
+    expect(
+      screen.getByText(
+        "The household has used all of today's AI requests. More are available tomorrow. You can still pick them below."
+      )
+    ).toBeVisible();
     expect(checkbox("Milk", others())).not.toBeChecked();
+  });
+
+  it("doesn't ask for suggestions once the AI requests are used up", async () => {
+    flat().features.ai = true;
+    exhaustAiRequests(db, flat().id);
+    const { id } = confirmedReceipt();
+    renderShopping(id);
+
+    expect(
+      await screen.findByText(
+        "The household has used all of today's AI requests, so there are no suggestions.",
+        { exact: false }
+      )
+    ).toHaveTextContent("Pick what the receipt bought.");
+    expect(
+      checkbox("Milk", screen.getByRole("region", { name: "On the list" }))
+    ).not.toBeChecked();
   });
 
   it("asks to add the receipt as an expense first", async () => {

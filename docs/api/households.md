@@ -1,6 +1,6 @@
 # Households API
 
-Module flag: none · Tasks: #26, #27, #41, #93 · Contracts: [households](../../packages/contracts/src/features/households/index.ts)
+Module flag: none · Tasks: #26, #27, #41, #93, #127 · Contracts: [households](../../packages/contracts/src/features/households/index.ts)
 
 ## Routes
 
@@ -8,6 +8,7 @@ Module flag: none · Tasks: #26, #27, #41, #93 · Contracts: [households](../../
 | --- | --- | --- | --- | --- | --- |
 | GET | `/api/households/:householdId/features` | `HouseholdIdParams` | `HouseholdFeatures` | 200 | all |
 | PATCH | `/api/households/:householdId/features` | `HouseholdIdParams`, `UpdateHouseholdFeaturesRequest` | `HouseholdFeatures` | 200 | admin+ |
+| GET | `/api/households/:householdId/ai` | `HouseholdIdParams` | `AiStatus` | 200 | all |
 | DELETE | `/api/households/:householdId` | `HouseholdIdParams` | none | 204 | `owner` |
 | GET | `/api/invitations/:invitationId` | `InvitationIdParams` | `InvitationPreview` | 200 | any signed-in user |
 
@@ -19,6 +20,7 @@ Better Auth's `/api/auth/organization/delete` answers 404, so households are del
 - References and eligibility: none.
 - Ordering: none.
 - Partial updates: an omitted flag in `PATCH /features` stays unchanged. Concurrent patches that touch different flags compose; each issues a single `UPDATE` of only the fields it sends.
+- `GET /ai` tells clients whether to show AI features before any AI request: `available` is whether the server has an AI provider configured, whatever the `ai` flag says, and `requestsToday` of `dailyRequestLimit` is the household's usage for the UTC day that ends at `resetsAt`. It reads only, never calls the provider, and doesn't count against the limit (see [AI provider](../decisions.md#ai-provider)).
 - Repeated and concurrent requests: deletion locks the `organization` row with `SELECT … FOR UPDATE` and deletes it in the same transaction. A repeat answers 404, because the caller is no longer a member.
 
 ## Invitation preview

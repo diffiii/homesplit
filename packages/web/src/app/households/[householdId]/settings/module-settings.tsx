@@ -10,14 +10,17 @@ import {
   SparklesIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import {
   useFeatureEnabled,
+  useFreshAiStatus,
+  useHousehold,
   useHouseholdId,
   usePermissions,
 } from "@/components/shell/household-context";
 import { balancesPath } from "@/components/shell/household-nav";
 import { Switch } from "@/components/ui/switch";
+import { formatAiReset, isAiLimitReached } from "@/lib/ai";
 import { isApiRequestError } from "@/lib/api/api-error";
 import { api } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/error-message";
@@ -55,9 +58,11 @@ const MODULES: readonly Module[] = [
     feature: "ai",
     label: "AI",
     icon: SparklesIcon,
-    hint: "Suggest categories and read receipts. While it's on, receipt photos and expense text are sent to an AI provider; turning it off stops that.",
+    hint: "Suggest categories, read receipts, and spot the shopping items a receipt bought. Everything it suggests is checked by a member before it's saved.",
   },
 ];
+
+const TEXT_LINK = "hover:text-foreground underline underline-offset-4";
 
 /** Turn modules on and off; everyone sees the flags, admins change them. */
 export function ModuleSettings() {
@@ -73,22 +78,79 @@ export function ModuleSettings() {
           : "What this household uses. Only admins and owners can change it."}
       </p>
       <ul className="flex flex-col divide-y rounded-xl border">
-        {MODULES.map((module) => (
-          <ModuleRow
-            editable={can.updateFeatures}
-            key={module.feature}
-            module={module}
-          />
-        ))}
+        {MODULES.map((module) =>
+          module.feature === "ai" ? (
+            <AiModuleRow
+              editable={can.updateFeatures}
+              key={module.feature}
+              module={module}
+            />
+          ) : (
+            <ModuleRow
+              editable={can.updateFeatures}
+              key={module.feature}
+              module={module}
+            />
+          )
+        )}
       </ul>
     </section>
+  );
+}
+
+/**
+ * The `ai` switch, with what's sent to whom (docs/decisions.md, "AI
+ * provider"), today's usage while it's on, and why it can't be turned on
+ * while the server has no AI provider.
+ */
+function AiModuleRow({
+  module,
+  editable,
+}: {
+  editable: boolean;
+  module: Module;
+}) {
+  const { features } = useHousehold();
+  const ai = useFreshAiStatus();
+  let status: ReactNode = null;
+  if (!ai.available) {
+    status = features.ai
+      ? "AI isn't set up on this HomeSplit server, so AI features are hidden until it is."
+      : "AI isn't set up on this HomeSplit server, so it can't be turned on.";
+  } else if (features.ai && isAiLimitReached(ai)) {
+    status = `All ${ai.dailyRequestLimit} of today's AI requests are used. More are available ${formatAiReset(ai.resetsAt)}; until then, fill things in by hand.`;
+  } else if (features.ai) {
+    status = `${ai.requestsToday} of ${ai.dailyRequestLimit} AI requests used today. The count starts again ${formatAiReset(ai.resetsAt)}.`;
+  }
+  return (
+    <ModuleRow canTurnOn={ai.available} editable={editable} module={module}>
+      <p className="text-muted-foreground text-sm">
+        While it's on, HomeSplit sends Anthropic, the company that makes the
+        Claude models, only what each task needs: receipt photos, expense names,
+        descriptions, and files, and category and shopping-item names. It never
+        sends names, email addresses, or IDs, and Anthropic doesn't train on it.
+        Turning AI off stops all of it.{" "}
+        <Link className={TEXT_LINK} href="/privacy#ai-heading">
+          How AI uses your data
+        </Link>
+      </p>
+      {status ? (
+        <p className="text-muted-foreground text-sm">{status}</p>
+      ) : null}
+    </ModuleRow>
   );
 }
 
 function ModuleRow({
   module: { feature, label, icon: Icon, hint },
   editable,
+  canTurnOn = true,
+  children,
 }: {
+  /** False keeps an off switch off; one that's on can still be turned off. */
+  canTurnOn?: boolean;
+  /** More about the module, under the hint. */
+  children?: ReactNode;
   editable: boolean;
   module: Module;
 }) {
@@ -124,15 +186,22 @@ function ModuleRow({
           <p className="text-muted-foreground text-sm" id={`${id}-hint`}>
             {hint}
           </p>
+          {children ? (
+            <div className="flex flex-col gap-2" id={`${id}-details`}>
+              {children}
+            </div>
+          ) : null}
         </div>
         <span aria-hidden className="text-muted-foreground text-sm">
           {checked ? "On" : "Off"}
         </span>
         <Switch
-          aria-describedby={`${id}-hint`}
+          aria-describedby={
+            children ? `${id}-hint ${id}-details` : `${id}-hint`
+          }
           aria-labelledby={`${id}-label`}
           checked={checked}
-          disabled={!editable || update.isPending}
+          disabled={!(editable && (checked || canTurnOn)) || update.isPending}
           onCheckedChange={(next) => update.mutate(next)}
         />
       </div>
@@ -143,10 +212,7 @@ function ModuleRow({
             <>
               Expenses stay on while anyone owes or is owed money, so everyone
               can still settle up.{" "}
-              <Link
-                className="hover:text-foreground underline underline-offset-4"
-                href={balancesPath(householdId)}
-              >
+              <Link className={TEXT_LINK} href={balancesPath(householdId)}>
                 Settle the balances first
               </Link>
               .
