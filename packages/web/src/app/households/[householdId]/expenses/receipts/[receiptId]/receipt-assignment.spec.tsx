@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { HouseholdShell } from "@/components/shell/household-shell";
@@ -207,9 +207,13 @@ describe("ReceiptAssignment", () => {
       )
     ).toBe(true);
     // The shopping module is on, so it offers to tick off what was bought.
-    expect(
+    // A plain click: sonner captures the pointer on toasts, which jsdom lacks.
+    fireEvent.click(
       await screen.findByRole("button", { name: "Tick off items" })
-    ).toBeVisible();
+    );
+    expect(router.push).toHaveBeenLastCalledWith(
+      `/households/${flat().id}/expenses/receipts/${receipt.id}/shopping`
+    );
   }, 20_000);
 
   it("offers a category the scan isn't sure about without filling it in", async () => {

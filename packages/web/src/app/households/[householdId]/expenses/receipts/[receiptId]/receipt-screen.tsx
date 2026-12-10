@@ -11,6 +11,7 @@ import {
   Loader2Icon,
   PencilIcon,
   RotateCwIcon,
+  ShoppingCartIcon,
   Trash2Icon,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,7 +26,10 @@ import {
   useHouseholdId,
   useUserName,
 } from "@/components/shell/household-context";
-import { receiptsPath } from "@/components/shell/household-nav";
+import {
+  receiptShoppingPath,
+  receiptsPath,
+} from "@/components/shell/household-nav";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -264,6 +268,8 @@ function FailedState({
 }
 
 function ConfirmedState({ receipt }: { receipt: Receipt }) {
+  const householdId = useHouseholdId();
+  const shopping = useFeatureEnabled("shopping");
   return (
     <>
       <Alert>
@@ -273,6 +279,15 @@ function ConfirmedState({ receipt }: { receipt: Receipt }) {
           This receipt can't be changed any more.
         </AlertDescription>
       </Alert>
+      {shopping ? (
+        <Link
+          className={cn(buttonVariants({ variant: "outline" }), "self-start")}
+          href={receiptShoppingPath(householdId, receipt.id)}
+        >
+          <ShoppingCartIcon aria-hidden data-icon="inline-start" />
+          Tick off shopping items
+        </Link>
+      ) : null}
       <ReadOnlyItems receipt={receipt} />
     </>
   );
