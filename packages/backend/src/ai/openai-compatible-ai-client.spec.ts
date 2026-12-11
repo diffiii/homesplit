@@ -119,7 +119,10 @@ describe("OpenAiCompatibleAiClient", () => {
     expect(sent(0).body.messages[1].content).toEqual([
       {
         type: "image_url",
-        image_url: { url: `data:image/png;base64,${btoa("png")}` },
+        image_url: {
+          url: `data:image/png;base64,${btoa("png")}`,
+          detail: "high",
+        },
       },
     ]);
   });
