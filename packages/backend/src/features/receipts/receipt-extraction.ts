@@ -88,7 +88,7 @@ export class ReceiptExtraction implements OnModuleDestroy {
         return;
       }
       const content = await this.storage.get(source.storageKey);
-      const file = await attachmentInput(content, source.mimeType);
+      const files = await attachmentInput(content, source.mimeType);
       // The model sees list positions rather than IDs.
       const { items: categories } = await this.categories.list(
         source.householdId
@@ -106,7 +106,7 @@ export class ReceiptExtraction implements OnModuleDestroy {
               })),
             }),
           },
-          file,
+          ...files,
         ],
         output: ModelReceipt,
       });

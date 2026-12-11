@@ -114,5 +114,6 @@ function toContentPart(part: AiInput): ChatCompletionContentPart {
       file: { filename: "attachment.pdf", file_data: url },
     };
   }
-  return { type: "image_url", image_url: { url } };
+  // Without `detail`, OpenAI may shrink a receipt past reading; others ignore it.
+  return { type: "image_url", image_url: { url, detail: "high" } };
 }

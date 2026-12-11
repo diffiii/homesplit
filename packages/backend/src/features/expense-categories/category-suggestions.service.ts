@@ -82,7 +82,7 @@ export class CategorySuggestionsService {
     ];
     if (attachment) {
       const content = await this.storage.get(attachment.storageKey);
-      input.push(await attachmentInput(content, attachment.mimeType));
+      input.push(...(await attachmentInput(content, attachment.mimeType)));
     }
 
     const reply = await this.ai.generate(householdId, {
