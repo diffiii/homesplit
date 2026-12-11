@@ -4,6 +4,7 @@ import { AppError } from "@/http/app-error";
 import {
   attachmentInput,
   MAX_SLICES,
+  OVERLAP_NOTE,
   type Pixels,
   sliceRows,
 } from "./ai-attachment";
@@ -101,12 +102,42 @@ describe("attachmentInput", () => {
     );
   });
 
+  it("marks slices that repeat lines from the one above", async () => {
+    const inputs = await attachmentInput(
+      await png(photo(1000, 9000)),
+      "image/png"
+    );
+
+    // A photo has no blank rows, so every slice after the first overlaps.
+    const [first, ...rest] = inputs;
+    expect(first?.type).toBe("image");
+    expect(rest.length).toBeGreaterThan(0);
+    for (const [index, input] of rest.entries()) {
+      expect(input).toMatchObject(
+        index % 2 === 0
+          ? { type: "text", text: OVERLAP_NOTE }
+          : { type: "image" }
+      );
+    }
+  });
+
+  it("adds no note between slices cut between lines", async () => {
+    const inputs = await attachmentInput(
+      await png(receipt(1080, 9000)),
+      "image/png"
+    );
+
+    expect(inputs.every((input) => input.type === "image")).toBe(true);
+  });
+
   it("caps the slices of a very tall image", async () => {
     const strip = await png(photo(500, 30_000));
 
     const inputs = await attachmentInput(strip, "image/png");
 
-    const slices = await sizes(inputs);
+    const slices = await sizes(
+      inputs.filter((input) => input.type === "image")
+    );
     expect(slices.length).toBeGreaterThan(1);
     expect(slices.length).toBeLessThanOrEqual(MAX_SLICES);
     for (const slice of slices) {
@@ -171,6 +202,7 @@ describe("sliceRows", () => {
     expect(rows[0]?.top).toBe(0);
     for (const [index, row] of rows.entries()) {
       const next = rows[index + 1];
+      expect(row.overlaps).toBe(false);
       if (next) {
         expect(next.top).toBe(row.top + row.height);
         expect(isTextRow(next.top)).toBe(false);
@@ -186,6 +218,7 @@ describe("sliceRows", () => {
     expect(rows.length).toBeGreaterThan(1);
     expect(rows.length).toBeLessThanOrEqual(MAX_SLICES);
     for (const [index, row] of rows.entries()) {
+      expect(row.overlaps).toBe(index > 0);
       const next = rows[index + 1];
       if (next) {
         // 15% of the width shared with the next slice.

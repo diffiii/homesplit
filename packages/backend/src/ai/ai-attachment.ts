@@ -24,6 +24,25 @@ const BLANK_TOLERANCE = 12;
 /** At most this many slices; past it, the slices get taller and shrink more. */
 export const MAX_SLICES = 10;
 
+/**
+ * Taller than this, an image is shrunk before slicing: `sliceRows` would
+ * make its slices taller than `MAX_IMAGE_EDGE`, which shrinks them as much.
+ */
+const MAX_SLICED_HEIGHT = Math.floor(
+  MAX_IMAGE_EDGE * (1 + (1 - CUT_SEARCH) * (MAX_SLICES - 1))
+);
+
+/** Sent before a slice that repeats the bottom of the slice above it. */
+export const OVERLAP_NOTE =
+  "The next image starts with the last few lines of the image before it.";
+
+/** Rows of one slice; `overlaps` when it repeats the bottom of the slice above. */
+export interface Slice {
+  readonly height: number;
+  readonly overlaps: boolean;
+  readonly top: number;
+}
+
 /** Decoded pixels, row by row, `channels` bytes each. */
 export interface Pixels {
   readonly channels: number;
@@ -39,7 +58,8 @@ export interface Pixels {
  *
  * An image is shrunk to `MAX_IMAGE_EDGE`, which leaves a long e-receipt too
  * narrow to read, so a tall image is cut into slices, top to bottom, each
- * shrunk on its own. See `sliceRows` for where it's cut.
+ * shrunk on its own. See `sliceRows` for where it's cut. A slice that
+ * repeats the bottom of the one above comes after `OVERLAP_NOTE`.
  */
 export async function attachmentInput(
   content: Buffer,
@@ -57,45 +77,49 @@ export async function attachmentInput(
       "The attachment can't be read as an image"
     );
   }
-  return images.map((data) => ({
-    type: "image",
-    mimeType: "image/jpeg",
-    data,
-  }));
+  return images.flatMap(({ data, overlaps }): AiInput[] => [
+    ...(overlaps ? [{ type: "text" as const, text: OVERLAP_NOTE }] : []),
+    { type: "image", mimeType: "image/jpeg", data },
+  ]);
 }
 
-async function toJpegs(content: Buffer, mimeType: string): Promise<Buffer[]> {
+async function toJpegs(
+  content: Buffer,
+  mimeType: string
+): Promise<{ data: Buffer; overlaps: boolean }[]> {
   const image = await openImage(content, mimeType);
   const { width, height } = uprightSize(await image.metadata());
   if (height <= MAX_IMAGE_EDGE || height <= width * TALL_RATIO) {
-    return [await toJpeg(image.rotate())];
+    return [{ data: await toJpeg(image.rotate()), overlaps: false }];
   }
-  // Decoded once, no wider than a slice can be sent.
+  // Decoded once, no larger than its slices can be sent.
   const { data, info } = await image
     .rotate()
-    .resize({ width: MAX_IMAGE_EDGE, withoutEnlargement: true })
+    .resize(MAX_IMAGE_EDGE, MAX_SLICED_HEIGHT, {
+      fit: "inside",
+      withoutEnlargement: true,
+    })
     .flatten({ background: "#ffffff" })
     .raw()
     .toBuffer({ resolveWithObject: true });
-  const pixels: Pixels = {
-    data,
+  const raw = {
     width: info.width,
     height: info.height,
     channels: info.channels,
   };
-  return Promise.all(
-    sliceRows(pixels).map(({ top, height: rows }) =>
-      toJpeg(
-        sharp(data, {
-          raw: {
-            width: info.width,
-            height: info.height,
-            channels: info.channels,
-          },
-        }).extract({ left: 0, top, width: info.width, height: rows })
-      )
-    )
-  );
+  const slices = sliceRows({ data, ...raw });
+  const encoded: { data: Buffer; overlaps: boolean }[] = [];
+  for (const { top, height: rows, overlaps } of slices) {
+    const slice = sharp(data, { raw }).extract({
+      left: 0,
+      top,
+      width: info.width,
+      height: rows,
+    });
+    // biome-ignore lint/performance/noAwaitInLoops: one slice at a time, to bound memory
+    encoded.push({ data: await toJpeg(slice), overlaps });
+  }
+  return encoded;
 }
 
 function toJpeg(image: Sharp): Promise<Buffer> {
@@ -125,10 +149,9 @@ function uprightSize(metadata: sharp.Metadata): {
  * goes through a blank row, such as the gap between two lines of an
  * e-receipt, so no line is split and the slices don't overlap. Where a slice
  * has no blank row near its bottom, such as on a photo of a paper receipt,
- * the next slice overlaps it by a few lines instead, and prompts that read
- * attachments say a line seen in two slices counts once.
+ * the next slice overlaps it by a few lines instead and is marked `overlaps`.
  */
-export function sliceRows(pixels: Pixels): { top: number; height: number }[] {
+export function sliceRows(pixels: Pixels): Slice[] {
   const { width, height } = pixels;
   // Every slice but the last moves down at least (1 - CUT_SEARCH) of this.
   const maxHeight = Math.max(
@@ -136,23 +159,27 @@ export function sliceRows(pixels: Pixels): { top: number; height: number }[] {
     Math.ceil(height / (1 + (1 - CUT_SEARCH) * (MAX_SLICES - 1)))
   );
   const overlap = Math.round(width * OVERLAP_RATIO);
-  const slices: { top: number; height: number }[] = [];
+  const slices: Slice[] = [];
   let top = 0;
-  while (height - top > maxHeight) {
+  let overlaps = false;
+  // The count check never decides, given `maxHeight`; it backs up the cap.
+  while (height - top > maxHeight && slices.length < MAX_SLICES - 1) {
     const cut = blankRowAbove(
       pixels,
       top + maxHeight,
-      top + Math.round(maxHeight * (1 - CUT_SEARCH))
+      top + Math.ceil(maxHeight * (1 - CUT_SEARCH))
     );
     if (cut === undefined) {
-      slices.push({ top, height: maxHeight });
+      slices.push({ top, height: maxHeight, overlaps });
       top += maxHeight - overlap;
+      overlaps = true;
     } else {
-      slices.push({ top, height: cut - top });
+      slices.push({ top, height: cut - top, overlaps });
       top = cut;
+      overlaps = false;
     }
   }
-  slices.push({ top, height: height - top });
+  slices.push({ top, height: height - top, overlaps });
   return slices;
 }
 
