@@ -160,7 +160,7 @@ Kroki dotyczące serwera są pomijane, gdy zmiana nie obejmuje jego kodu, a~krok
 
 \subsection{Architektura serwera API}
 
-Serwer API jest podzielony na moduły NestJS odpowiadające obszarom funkcjonalnym: gospodarstwa, użytkownicy, znajomi, kategorie wydatków, wydatki (z~rozliczeniami i~załącznikami), obowiązki, zakupy, pliki i~sztuczna inteligencja. Każdy moduł zawiera kontrolery, które jedynie wiążą trasy z~kontraktami, oraz serwisy z~logiką biznesową i~dostępem do bazy danych.
+Serwer API jest podzielony na moduły NestJS odpowiadające obszarom funkcjonalnym: gospodarstwa, zaproszenia, użytkownicy, znajomi, kategorie wydatków, wydatki (z~rozliczeniami i~załącznikami), obowiązki, zakupy, pliki, paragony i~sztuczna inteligencja. Każdy moduł zawiera kontrolery, które jedynie wiążą trasy z~kontraktami, oraz serwisy z~logiką biznesową i~dostępem do bazy danych.
 
 Każde żądanie do gospodarstwa przechodzi kontrole w~stałej kolejności (tab.~\ref{tab:kontrole-zadan}), więc żądanie z~kilkoma błędami zawsze otrzymuje ten sam kod odpowiedzi. Wszystkie błędy aplikacji mają wspólny format \texttt{\{ code, message, details \}}, nadawany przez globalny filtr wyjątków.
 
@@ -258,6 +258,7 @@ Dane przechowywane są w~relacyjnej bazie PostgreSQL. Schemat jest definiowany w
     Pliki & \texttt{attachments}, \texttt{expense\_attachments}, \texttt{storage\_object\_deletions} & metadane plików, powiązania z~wydatkami, kolejka usuwania obiektów z~magazynu \\
     Obowiązki i~zakupy & \texttt{chores}, \texttt{shopping\_items} & obowiązki domowe, pozycje listy zakupów \\
     Znajomi & \texttt{friend\_requests}, \texttt{friendships} & zaproszenia do znajomych, relacje znajomości \\
+    Paragony & \texttt{receipts}, \texttt{receipt\_items}, \texttt{receipt\_item\_assignments} & szkice i~zatwierdzone paragony, pozycje paragonów, przypisania pozycji do osób \\
     Sztuczna inteligencja & \texttt{ai\_usage} & dzienna liczba zapytań do AI w~gospodarstwie \\
     \bottomrule
   \end{tabularx}
@@ -273,7 +274,7 @@ Przy projektowaniu schematu przyjęto następujące zasady:
   \item spłata nie odwołuje się do wydatku, dlatego edycja lub usunięcie wydatku nie zmienia zarejestrowanych spłat.
 \end{itemize}
 
-Do obsługi odczytu paragonów zaprojektowano dodatkowe tabele: \texttt{receipts} (szkic paragonu ze statusem przetwarzania, sprzedawcą, datą, walutą i~sumą), \texttt{receipt\_items} (pozycje z~ilością, ceną jednostkową, rabatem i~kwotą) oraz \texttt{receipt\_item\_assignments} (przypisanie pozycji do osób z~liczbą udziałów). Paragon jest powiązany z~załącznikiem, z~którego go odczytano, i~po zatwierdzeniu z~utworzonym wydatkiem.
+Odczyt paragonów korzysta z~trzech tabel: \texttt{receipts} (paragon ze statusem przetwarzania, sprzedawcą, datą, walutą, sumą i~sugerowaną kategorią), \texttt{receipt\_items} (pozycje z~ilością, ceną jednostkową, rabatem i~kwotą) oraz \texttt{receipt\_item\_assignments} (przypisanie pozycji do osób z~liczbą udziałów). Paragon jest powiązany z~załącznikiem, z~którego go odczytano, a~po zatwierdzeniu także z~utworzonym wydatkiem. Zatwierdzony paragon zapisuje płatnika i~chwilę zatwierdzenia, które pozostają w~nim nawet po edycji lub usunięciu wydatku; ograniczenie \texttt{CHECK} wymaga, by miał je tylko paragon zatwierdzony.
 
 \subsection{Zastosowane wzorce projektowe}
 

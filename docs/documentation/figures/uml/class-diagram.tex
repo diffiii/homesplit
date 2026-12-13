@@ -82,7 +82,8 @@
     merchant: String [0..1]\\ purchasedOn: Date [0..1]\\ currency: String [0..1]\\
     totalCents: Int64 [0..1]\\ discountCents: Int64\\
     suggestedCategoryConfidence: Confidence [0..1]\\
-    createdBy: User\\ createdAt: DateTime\\ updatedAt: DateTime}
+    createdBy: User\\ payer: User [0..1]\\ confirmedAt: DateTime [0..1]\\
+    createdAt: DateTime\\ updatedAt: DateTime}
   \umlclass[anchor=north west]{ReceiptItem}{34.4,-22.7}{%
     id: UUID\\ position: Integer\\ name: String\\ quantity: Decimal\\
     unitPriceCents: Int64\\ discountCents: Int64\\ totalCents: Int64}
