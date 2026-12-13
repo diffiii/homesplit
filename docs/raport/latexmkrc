@@ -1,0 +1,3 @@
+# klasa zpiday (pdfLaTeX + BibTeX); zrzuty ekranu z ../documentation/figures/screens
+$pdf_mode = 1;
+@default_files = ('raport.tex');

@@ -1,0 +1,246 @@
+% Raport ZPI-Day 2026 projektu HomeSplit.
+% Struktura zgodna z wytycznymi: https://zpi-day.org/raport.html
+% Szablon: https://github.com/ZPI-Day/zpi-day (klasa zpiday.cls)
+% Budowanie: cd docs/raport && latexmk
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[polish,edition=2026]{zpiday}
+
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{mathastext}
+\usepackage{caption}
+\captionsetup{font=small, labelfont=bf, labelsep=period, skip=6pt}
+\captionsetup[table]{position=top}
+\AtBeginEnvironment{table}{\small\renewcommand{\arraystretch}{1.25}\rowcolors{2}{gray!8}{white}}
+\usepackage{enumitem}
+\setlist{itemsep=1pt, topsep=3pt}
+\usepackage{csquotes}
+\graphicspath{{./}{../documentation/figures/screens/}}
+\hypersetup{hidelinks}
+\addto\captionspolish{\renewcommand{\refname}{Bibliografia}}
+
+\newcommand{\ok}{\textcolor{green!45!black}{osiągnięty}}
+\newcommand{\czesciowo}{\textcolor{orange!85!black}{częściowo}}
+\newcommand{\techicon}[2]{%
+  \begin{tabular}{c}
+    \includegraphics[height=0.9cm]{icons/#1.pdf} \\[-1mm]
+    \scriptsize #2
+  \end{tabular}%
+}
+
+\title{Inteligentna aplikacja webowa do~wspólnego zarządzania gospodarstwem domowym}
+\acronym{HomeSplit}
+\members{Jan Marek \and Mikołaj Miedziak \and Jakub Świątko \and Paweł Trybel}
+\supervisor{dr inż. Michał Kędziora}
+\affiliation{Wydział Informatyki i~Telekomunikacji, Politechnika Wrocławska}
+\projectLogo{images/logo.pdf}
+\zpiDayLogo{images/zpi-day-logo.png}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Współlokatorzy, pary i~grupy znajomych prowadzą wspólne finanse i~obowiązki w~kilku niepowiązanych narzędziach: arkuszu kalkulacyjnym, komunikatorze i~szufladzie z~paragonami.
+Wymusza to wielokrotne przepisywanie danych i~prowadzi do sporów o~to, kto komu ile jest winien.
+Celem projektu była responsywna aplikacja webowa HomeSplit, która łączy w~jednym gospodarstwie domowym ewidencję wydatków, rozliczenia, listę zakupów i~obowiązki.
+Multimodalny model językowy odczytuje zdjęcie paragonu do edytowalnego szkicu, który użytkownik sprawdza i~dzieli między domowników co do pozycji, a~kupione produkty są odhaczane na liście zakupów.
+Dodanie wydatku z~paragonu skraca to z~sześciu ręcznych kroków do trzech.
+Kwoty dzielone są na liczbach całkowitych metodą największych reszt, więc udziały zawsze sumują się do kwoty wydatku.
+Poprawność systemu potwierdzają 1322 testy automatyczne uruchamiane przy każdej zmianie, a~aplikacja jest wdrożona produkcyjnie i~dostępna publicznie.
+\end{abstract}
+
+\section{Wstęp}
+Organizacja wspólnego gospodarstwa domowego wymaga jednocześnie rozliczania pieniędzy, planowania zakupów i~dzielenia obowiązków.
+W~praktyce wydatki trafiają do arkusza albo aplikacji do dzielenia kosztów, lista zakupów do komunikatora, a~podział obowiązków ustala się ustnie.
+Najbardziej uciążliwe są wspólne zakupy: paragon trzeba przechować, przepisać, ręcznie wyliczyć podział i~uzgodnić należności, a~na każdym z~tych etapów łatwo o~pomyłkę.
+
+Odbiorcami projektu są \emph{współlokatorzy} prowadzący wspólne rachunki i~zakupy, \emph{pary i~rodziny} dzielące koszty życia codziennego oraz \emph{grupy znajomych} rozliczające wspólne wyjazdy.
+Głównym celem było zbudowanie responsywnej aplikacji webowej, która łączy funkcje finansowe i~organizacyjne w~jednym miejscu.
+Cele szczegółowe wraz z~kryteriami ich oceny zestawiono w~tab.~\ref{tab:cele}.
+
+\begin{table}[h]
+  \centering
+  \caption{Cele projektu i~kryteria ich oceny.}
+  \label{tab:cele}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{5.6cm}X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Cel} & \textbf{Kryterium sukcesu} \\
+    \midrule
+    C1 & Ewidencja wspólnych wydatków i~rozliczeń & pięć metod podziału; udziały sumują się do kwoty wydatku, salda w~każdej walucie do zera \\
+    C2 & Wspólna lista zakupów i~lista obowiązków & główne przepływy przechodzą testy E2E \\
+    C3 & Wsparcie AI: paragony, kategorie, lista zakupów & wydatek z~paragonu w~3 krokach; wynik modelu walidowany i~zatwierdzany przez człowieka \\
+    C4 & Wygoda na każdym urządzeniu & pełna użyteczność od 360~px; zgodność z~WCAG 2.2 AA \\
+    C5 & Działający produkt & automatyczne wdrożenie każdej zmiany po przejściu CI \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Prace związane i~przyjęte podejście}
+\paragraph{Istniejące aplikacje.}
+Splitwise~\cite{splitwise-appstore}, Tricount~\cite{tricount-features}, Splid~\cite{splid-appstore} i~Settle Up~\cite{settleup-appstore} skupiają się wyłącznie na rozliczaniu wydatków grupowych.
+W~opisach ich funkcji nie ma wspólnej listy zakupów ani obowiązków, a~odczyt paragonu z~podziałem na pozycje oferuje spośród nich tylko płatny plan Splitwise Pro.
+HomeSplit łączy rozliczenia z~organizacją domu i~traktuje funkcje AI jako część podstawowej funkcjonalności.
+
+\paragraph{Odczyt paragonów.}
+Zadanie ekstrakcji danych z~paragonów ma publiczne zbiory i~miary oceny, m.in.\ SROIE~\cite{huang2019sroie} i~CORD~\cite{park2019cord}.
+Klasyczne podejście łączy silnik OCR z~osobnym modelem ekstrakcji; modele takie jak Donut~\cite{kim2022donut} działają bezpośrednio na obrazie.
+Wybraliśmy multimodalne modele językowe dostępne przez API zgodne z~OpenAI, które zwracają odpowiedź zgodną z~zadanym schematem JSON.
+Nie wymaga to trenowania własnego modelu, ale wynik może być błędny, dlatego serwer sprawdza każdą odpowiedź schematem, a~użytkownik zatwierdza dane przed zapisem.
+
+\paragraph{Rozliczenia.}
+Wyznaczenie najmniejszej liczby przelewów zerujących salda grupy jest problemem NP-trudnym~\cite{verhoeff2004}.
+Zastosowaliśmy algorytm zachłanny, który łączy największego dłużnika z~największym wierzycielem i~daje co najwyżej $n-1$ przelewów dla $n$~osób, zamiast nawet $n(n-1)/2$ przy rozliczaniu par osobno.
+
+\paragraph{Technologie i~architektura.}
+Cały system napisano w~TypeScript jako monorepozytorium z~trzema pakietami: aplikacją webową (Next.js, React, Tailwind CSS), serwerem API (NestJS, PostgreSQL, Drizzle ORM) oraz pakietem \texttt{contracts} ze wspólnymi schematami Zod i~silnikiem podziału kwot.
+Ten sam kod waliduje żądania na serwerze, generuje typowane funkcje dostępu do API i~liczy podgląd podziału w~formularzu, więc interfejs pokazuje dokładnie te kwoty, które zapisze serwer.
+Produkcyjnie aplikacja działa w~usługach Render (web i~API), Neon (PostgreSQL), Cloudflare R2 (pliki), Resend (e-mail) i~OpenRouter (modele AI).
+
+\begin{center}
+  \techicon{TypeScript}{TypeScript}
+  \techicon{Next.js}{Next.js}
+  \techicon{React}{React}
+  \techicon{Tailwind-CSS}{Tailwind}
+  \techicon{Nest.js}{NestJS}
+  \techicon{PostgresSQL}{PostgreSQL}
+  \techicon{Cloudflare}{R2}
+  \techicon{Docker}{Docker}
+  \techicon{GitHub-Actions}{CI/CD}
+\end{center}
+
+\paragraph{Założenia i~ograniczenia.}
+Aplikacja ewidencjonuje przelewy wykonane poza nią i~nie realizuje płatności.
+Waluty nie są przeliczane, a~salda prowadzone są osobno dla każdej z~nich.
+Dostęp mobilny zapewnia responsywna wersja webowa projektowana od telefonu (\emph{mobile-first}), bez aplikacji natywnych.
+Moduł AI jest domyślnie wyłączony, a~sztuczna inteligencja jedynie proponuje: każdy jej wynik zatwierdza człowiek.
+
+\section{Wyniki}
+
+\subsection{Zrealizowane funkcje}
+Wymagania opisaliśmy jako 44 historyjki użytkownika z~kryteriami akceptacji oraz 12 wymagań niefunkcjonalnych z~określonym sposobem weryfikacji.
+Zrealizowano wszystkie pięć obszarów funkcjonalnych:
+\begin{itemize}
+  \item \textbf{konta} -- rejestracja z~weryfikacją e-mail, reset hasła, zarządzanie zalogowanymi urządzeniami, znajomi;
+  \item \textbf{gospodarstwa} -- zaproszenia, role (właściciel, administrator, członek), moduły włączane niezależnie, opuszczenie gospodarstwa dopiero po rozliczeniu sald;
+  \item \textbf{wydatki i~rozliczenia} -- wielu płatników, pięć metod podziału, wiele walut, kategorie, załączniki, sugestie przelewów i~spłaty potwierdzane przez odbiorcę;
+  \item \textbf{organizacja domu} -- wspólna lista zakupów oraz obowiązki z~osobą odpowiedzialną i~terminem;
+  \item \textbf{sztuczna inteligencja} -- sugestie kategorii, odczyt paragonu do szkicu wydatku, podział pozycji między osoby i~dopasowanie ich do listy zakupów.
+\end{itemize}
+Ekran przeglądu gospodarstwa (rys.~\ref{fig:przeglad}) zbiera w~jednym miejscu spłaty do potwierdzenia, salda w~każdej walucie, zakupy, obowiązki i~ostatnie wydatki.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.82\linewidth]{overview.png}
+  \caption{Ekran przeglądu gospodarstwa w~widoku komputerowym (interfejs aplikacji jest anglojęzyczny).}
+  \label{fig:przeglad}
+\end{figure}
+
+\subsection{Wydatek z~paragonu w~trzech krokach}
+Bez aplikacji rozliczenie zakupów wymaga sześciu kroków: zakupów, przechowania paragonu, przepisania kwot, wyliczenia podziału, uzgodnienia należności i~powtórzenia wyliczeń w~razie sporu.
+W~HomeSplit zostają trzy (rys.~\ref{fig:paragon}): zdjęcie paragonu, sprawdzenie szkicu z~zaznaczeniem, kto korzystał z~której pozycji, oraz zatwierdzenie.
+Model wizyjny odczytuje w~tle nazwę sklepu, datę, walutę, sumę i~pozycje z~ilością, ceną, rabatem i~wartością; rabaty i~zwroty kaucji są przypisywane tak, by żadna pozycja nie miała ujemnej kwoty.
+Aplikacja zawsze pokazuje różnicę między sumą pozycji a~sumą z~paragonu, a~zatwierdzenie jest możliwe dopiero wtedy, gdy wynosi ona zero i~wszystkie pozycje są przypisane.
+Zatwierdzenie w~jednej transakcji tworzy wydatek z~podziałem według kwot i~dołącza do niego zdjęcie paragonu.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[height=6.8cm]{receipt-photo.jpg}\hfill
+  \includegraphics[height=6.8cm]{phone-receipt-details.png}\hfill
+  \includegraphics[height=6.8cm]{phone-receipt-split.png}\hfill
+  \includegraphics[height=6.8cm]{phone-shopping-match.png}
+  \caption{Od lewej: zdjęcie paragonu, odczytany szkic, podział pozycji między domowników oraz dopasowanie pozycji do listy zakupów (widok telefonu).}
+  \label{fig:paragon}
+\end{figure}
+
+W~przykładzie demonstracyjnym paragon na 3382,54~zł zawiera odkurzacz i~filtr dzielone na cztery osoby oraz toner opłacany przez jedną osobę.
+Kwoty osób są liczone z~dokładnych udziałów w~pozycjach i~zaokrąglane raz, dla całego paragonu, więc sumują się dokładnie do kwoty paragonu, a~ostatni grosz trafia do deterministycznie wybranej osoby.
+Po zatwierdzeniu model dopasował pozycje paragonu do listy zakupów, rozpoznając np., że \enquote{ODKURZ PION MIELE TRIFLEX HX3 CAT \& DOG} to wpisany na listę po angielsku \enquote{Vacuum cleaner}; jednym przyciskiem członek oznacza je jako kupione.
+Gdy odczyt się nie powiedzie, szkic dostaje status \emph{nieudany} z~kodem przyczyny i~można go ponowić albo uzupełnić ręcznie.
+
+\subsection{Dokładność rozliczeń}
+Wszystkie kwoty są przechowywane jako liczby całkowite w~jednostkach podrzędnych waluty według ISO 4217, a~obliczenia pośrednie wykonywane są na typie \texttt{bigint}.
+Pięć metod podziału (równy, procentowy, według udziałów, według kwot i~równy z~korektami) sprowadza się do wyznaczenia wag i~rozdzielenia kwoty metodą największych reszt.
+Przykładowo 100,00~zł dzielone na trzy osoby daje 33,34 + 33,33 + 33,33~zł, a~wynik nie zależy od kolejności uczestników w~żądaniu.
+Salda nie są przechowywane, lecz wyliczane jednym zapytaniem SQL z~wydatków i~potwierdzonych spłat, co wyklucza ich rozbieżność z~danymi źródłowymi.
+Operacje wymagające rozliczonych sald, np.\ usunięcie gospodarstwa, blokują jego wiersz w~trybie wyłącznym, a~zwykłe zapisy finansowe -- we współdzielonym, więc równoległe zmiany nie tworzą stanów częściowych.
+Gwarancje te (suma udziałów równa kwocie, salda sumujące się do zera, determinizm sugestii, atomowość edycji) sprawdzają testy jednostkowe silnika podziału i~testy integracyjne na bazie PostgreSQL.
+
+\subsection{Testy i~jakość wytwarzania}
+Każda zmiana trafiała do głównej gałęzi przez \emph{pull request} z~przeglądem kodu; scalono ich 128.
+Proces CI w~GitHub Actions sprawdza styl kodu, typy, budowanie oraz wszystkie poziomy testów (tab.~\ref{tab:testy}), a~po scaleniu automatycznie wdraża kolejno migracje bazy danych, serwer API i~aplikację webową.
+Testy komponentów i~E2E zawierają automatyczną kontrolę dostępności axe-core względem WCAG 2.2 AA~\cite{wcag22}, w~motywie jasnym i~ciemnym.
+
+\begin{table}[h]
+  \centering
+  \caption{Testy automatyczne w~głównej gałęzi repozytorium (stan na 10.12.2026).}
+  \label{tab:testy}
+  \begin{tabularx}{\linewidth}{@{}X>{\raggedright\arraybackslash}p{4.4cm}r@{}}
+    \toprule
+    \textbf{Poziom} & \textbf{Narzędzia} & \textbf{Liczba} \\
+    \midrule
+    Jednostkowe (kontrakty, silnik podziału, serwer, web) & Vitest & 407 \\
+    Komponentów interfejsu z~atrapami API z~kontraktów & Vitest, Testing Library, MSW & 342 \\
+    Integracyjne HTTP na bazie PostgreSQL & Vitest & 511 \\
+    E2E: 28 scenariuszy przy 360 i~1280~px oraz 6 z~prawdziwym API & Playwright, axe-core & 62 \\
+    \midrule
+    \textbf{Razem} & & \textbf{1322} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Prywatność i~odporność funkcji AI}
+Moduł AI włącza świadomie administrator gospodarstwa, a~przełącznik wyjaśnia, jakie dane i~komu są przekazywane.
+Do modelu trafia tylko obraz paragonu, opisy wydatków i~nazwy kategorii lub pozycji -- bez imion, adresów e-mail i~identyfikatorów; kategorie i~pozycje są ponumerowane, więc odpowiedź nie może wskazać danych innego gospodarstwa.
+Zapytania do OpenRouter wymagają dostawcy, który nie przechowuje danych i~nie trenuje na nich modeli.
+Zdjęcia są przed wysłaniem obracane, zmniejszane i~pozbawiane metadanych EXIF, w~tym współrzędnych GPS.
+Dzienny limit 50~zapytań na gospodarstwo jest naliczany atomowo jedną instrukcją SQL, a~odpowiedź niezgodna ze schematem lub przekroczenie czasu kończy się czytelnym komunikatem i~nie zmienia danych.
+Po wyczerpaniu limitu lub wyłączeniu modułu zawsze dostępna pozostaje ścieżka ręczna.
+
+\subsection{Realizacja celów}
+Tabela~\ref{tab:realizacja} zestawia wyniki z~kryteriami z~tab.~\ref{tab:cele}.
+Cztery z~pięciu celów zostały osiągnięte w~pełni.
+Funkcje AI (C3) działają i~są chronione walidacją oraz zatwierdzaniem przez użytkownika, ale zaplanowanej ilościowej oceny dokładności odczytu paragonów względem wartości referencyjnych nie przeprowadziliśmy.
+
+\begin{table}[h]
+  \centering
+  \caption{Realizacja celów projektu.}
+  \label{tab:realizacja}
+  \begin{tabularx}{\linewidth}{@{}lXl@{}}
+    \toprule
+    \textbf{ID} & \textbf{Wynik} & \textbf{Status} \\
+    \midrule
+    C1 & 5 metod podziału, wiele walut; gwarancje sum potwierdzone testami & \ok \\
+    C2 & listy zakupów i~obowiązków z~optymistycznymi zmianami; przepływy w~E2E & \ok \\
+    C3 & 3 kroki zamiast 6; brak ilościowej oceny dokładności odczytu & \czesciowo \\
+    C4 & E2E przy 360 i~1280~px, kontrola axe-core w~testach & \ok \\
+    C5 & wdrożenie po każdym scaleniu: \url{https://homesplit.janmarek.pl} & \ok \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Korzyści dla użytkowników.}
+Domownicy zamiast przepisywać paragon robią jego zdjęcie i~zaznaczają, kto za co płaci, a~salda całego gospodarstwa aktualizują się od razu.
+Wszyscy widzą te same salda i~sugerowane przelewy, a~spłata liczy się dopiero po potwierdzeniu przez odbiorcę, co ogranicza spory.
+Lista zakupów i~obowiązki są w~tej samej aplikacji, na telefonie i~komputerze.
+
+\section{Wnioski}
+Projekt pokazał, że rozliczenia, lista zakupów i~obowiązki mogą działać w~jednej aplikacji, a~multimodalny model językowy, którego wynik sprawdza serwer i~zatwierdza człowiek, skraca dodanie wydatku z~paragonu z~sześciu kroków do trzech.
+Za najważniejsze osiągnięcie zespołu uznajemy rozliczenia dokładne co do grosza: wspólny dla klienta i~serwera silnik podziału oraz salda liczone na żądanie sprawiają, że to, co użytkownik widzi przed zapisem, jest dokładnie tym, co zapisuje system.
+Ponad 1300 testów automatycznych i~automatyczne wdrażanie sprawiają, że każda zmiana trafiająca do wersji produkcyjnej przechodzi ten sam zestaw kontroli.
+
+\section{Kierunki rozwoju}
+\begin{itemize}
+  \item Ilościowa ocena odczytu paragonów na zbiorze polskich paragonów z~wartościami referencyjnymi (suma, data, pozycje), na wzór SROIE i~CORD.
+  \item Czytelny odczyt bardzo długich e-paragonów przez cięcie wysokich obrazów na nakładające się fragmenty.
+  \item Badanie użyteczności z~udziałem rzeczywistych gospodarstw domowych, np.\ kwestionariuszem SUS.
+  \item Wydatki cykliczne (czynsz, media), powiadomienia push i~praca bez połączenia z~internetem.
+\end{itemize}
+
+\section*{Podziękowania}
+Dziękujemy opiekunowi projektu, dr.~inż.\ Michałowi Kędziorze, za wsparcie i~uwagi przez cały okres realizacji przedsięwzięcia.
+
+\bibliographystyle{plain}
+\bibliography{raport}
+
+\end{document}
