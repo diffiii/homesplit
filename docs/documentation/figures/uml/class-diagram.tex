@@ -1,0 +1,180 @@
+% Class diagram of HomeSplit on a single A3 landscape page (appendix).
+% Build from docs/documentation:
+%   lualatex -output-directory=/tmp/cls-build figures/uml/class-diagram.tex
+\documentclass[12pt]{article}
+\usepackage{zpi}
+\geometry{paperwidth=420mm, paperheight=297mm, top=25mm, bottom=15mm, left=15mm, right=15mm}
+\pagestyle{empty}
+
+% multiplicity / role label at an absolute position: \ml[anchor]{x,y}{text}
+\newcommand\ml[3][center]{\node[uml mult, anchor=#1] at (#2) {#3};}
+
+\begin{document}
+\noindent\makebox[\linewidth]{\scalebox{0.84}{%
+\begin{tikzpicture}
+  % ================================================================ classes
+  % ---------------------------------------------------------------- Konta i znajomi
+  \umlclass[anchor=north east]{Account}{8.0,-0.5}{%
+    id: UUID\\ accountId: String\\ providerId: String\\ password: String [0..1]\\
+    accessToken: String [0..1]\\ refreshToken: String [0..1]\\ idToken: String [0..1]\\
+    accessTokenExpiresAt: DateTime [0..1]\\ refreshTokenExpiresAt: DateTime [0..1]\\
+    scope: String [0..1]\\ createdAt: DateTime\\ updatedAt: DateTime}
+  \umlclass[anchor=north, minimum width=4.6cm]{User}{17.0,-3.2}{%
+    id: UUID\\ name: String\\ email: String \{unique\}\\ emailVerified: Boolean\\
+    image: String [0..1]\\ createdAt: DateTime\\ updatedAt: DateTime}
+  \umlclass{FriendRequest}{10.8,0 |- User.center}{id: UUID\\ createdAt: DateTime}
+  \umlclass{Friendship}{23.2,0 |- User.center}{id: UUID\\ createdAt: DateTime}
+  \umlclass[anchor=north west]{Session}{26.0,-0.5}{%
+    id: UUID\\ token: String \{unique\}\\ expiresAt: DateTime\\ ipAddress: String [0..1]\\
+    userAgent: String [0..1]\\ activeOrganizationId: UUID [0..1]\\
+    createdAt: DateTime\\ updatedAt: DateTime}
+  \umlclass[anchor=north west]{Verification}{31.6,-0.5}{%
+    id: UUID\\ identifier: String\\ value: String\\ expiresAt: DateTime\\
+    createdAt: DateTime\\ updatedAt: DateTime}
+
+  % ---------------------------------------------------------------- Gospodarstwa
+  \umlclass[anchor=north]{Member}{12.2,-8.75}{id: UUID\\ role: Role\\ createdAt: DateTime}
+  \umlclass[anchor=north]{Invitation}{17.0,-8.75}{%
+    id: UUID\\ email: String\\ role: Role [0..1]\\ status: InvitationStatus\\
+    expiresAt: DateTime\\ createdAt: DateTime}
+  \umlclass[anchor=north]{MembershipHistory}{21.8,-8.75}{firstJoinedAt: DateTime}
+  \umlclass[anchor=north, minimum width=4.4cm]{Household}{17.0,-13.4}{%
+    id: UUID\\ name: String\\ slug: String \{unique\}\\ logo: String [0..1]\\
+    metadata: String [0..1]\\ createdAt: DateTime}
+  \umlenum[anchor=north west]{Role}{6.95,-17.9}{owner\\ admin\\ member}
+  \umlclass[anchor=north]{HouseholdFeatures}{11.0,-17.9}{%
+    expensesEnabled: Boolean\\ choresEnabled: Boolean\\ shoppingEnabled: Boolean\\ aiEnabled: Boolean}
+  \umlclass[anchor=north]{AiUsage}{23.0,-17.9}{day: Date\\ requests: Integer}
+  \umlenum[anchor=north west]{InvitationStatus}{25.4,-17.9}{pending\\ accepted\\ rejected\\ canceled}
+
+  % ---------------------------------------------------------------- Obowiązki i zakupy
+  \umlclass[anchor=east]{ShoppingItem}{4.4,-14.0}{%
+    id: UUID\\ name: String\\ quantity: Integer\\ unit: String [0..1]\\
+    addedBy: User\\ addedAt: DateTime\\ purchasedBy: User [0..1]\\ purchasedAt: DateTime [0..1]}
+  \umlclass[anchor=north east]{Chore}{4.4,-16.9}{%
+    id: UUID\\ name: String\\ description: String [0..1]\\ assignedTo: User [0..1]\\
+    dueAt: DateTime [0..1]\\ addedBy: User\\ isCompleted: Boolean\\ completedBy: User [0..1]\\
+    completedAt: DateTime [0..1]\\ createdAt: DateTime\\ updatedAt: DateTime}
+
+  % ---------------------------------------------------------------- Wydatki i rozliczenia
+  \umlclass[anchor=north west]{Settlement}{29.65,-8.75}{%
+    id: UUID\\ payer: User\\ payee: User\\ amountCents: Int64\\ currency: String\\
+    note: String [0..1]\\ createdBy: User\\ createdAt: DateTime\\
+    confirmedBy: User [0..1]\\ confirmedAt: DateTime [0..1]}
+  \umlclass[anchor=west]{Expense}{35.0,-14.73}{%
+    id: UUID\\ name: String\\ description: String [0..1]\\ totalAmountCents: Int64\\
+    currency: String\\ allocationMethod: AllocationMethod\\ expenseDate: Date\\
+    author: User\\ createdAt: DateTime\\ updatedAt: DateTime}
+  \umlclass[anchor=north west]{ExpenseCategory}{29.65,-17.3}{id: UUID\\ name: String\\ icon: String [0..1]}
+  \umlclass[anchor=north west]{AllocationParticipant}{35.0,-8.75}{%
+    user: User\\ allocationMethod: AllocationMethod\\ value: Int64 [0..1]}
+  \umlclass[anchor=west]{ExpensePayer}{41.8,-13.7}{user: User\\ amountCents: Int64}
+  \umlclass[anchor=west]{ExpenseSplit}{41.8,-15.9}{user: User\\ amountCents: Int64}
+  \umlenum[anchor=north west]{AllocationMethod}{41.8,-8.75}{equal\\ percentage\\ shares\\ exact\\ adjustment}
+
+  % ---------------------------------------------------------------- Pliki i paragony
+  \umlclass[anchor=north]{Attachment}{16.5,-22.7}{%
+    id: UUID\\ storageKey: String \{unique\}\\ thumbnailStorageKey: String [0..1]\\
+    mimeType: String\\ sizeBytes: Integer\\ uploadedBy: User\\ createdAt: DateTime}
+  \umlclass[anchor=center]{ExpenseAttachment}{16.5,-29.0}{createdAt: DateTime}
+  \umlclass[anchor=north west]{Receipt}{26.6,-22.7}{%
+    id: UUID\\ status: ReceiptStatus\\ failureCode: String [0..1]\\ extractionId: UUID [0..1]\\
+    merchant: String [0..1]\\ purchasedOn: Date [0..1]\\ currency: String [0..1]\\
+    totalCents: Int64 [0..1]\\ discountCents: Int64\\
+    suggestedCategoryConfidence: Confidence [0..1]\\
+    createdBy: User\\ createdAt: DateTime\\ updatedAt: DateTime}
+  \umlclass[anchor=north west]{ReceiptItem}{34.4,-22.7}{%
+    id: UUID\\ position: Integer\\ name: String\\ quantity: Decimal\\
+    unitPriceCents: Int64\\ discountCents: Int64\\ totalCents: Int64}
+  \umlclass[anchor=north west]{ReceiptItemAssignment}{34.4,-27.1}{user: User\\ shares: Integer}
+  \umlenum[anchor=north west]{ReceiptStatus}{6.95,-22.7}{processing\\ ready\\ failed\\ confirmed}
+  \umlenum[anchor=north west]{Confidence}{9.4,-22.7}{low\\ medium\\ high}
+  \umlclass[anchor=south west]{StorageObjectDeletion}{6.95,-29.5}{storageKey: String\\ queuedAt: DateTime}
+
+  % ================================================================ associations
+  % ---------------------------------------------------------------- User
+  \draw[uml comp] (15.6,0 |- User.north) |- (Account.east |- 0,-1.5);
+  \ml[south east]{15.55,-3.15}{1}  \ml[south west]{8.1,-1.45}{0..*}
+  \draw[uml comp] (18.4,0 |- User.north) |- (Session.west |- 0,-1.5);
+  \ml[south west]{18.45,-3.15}{1}  \ml[south east]{25.9,-1.45}{0..*}
+
+  \draw[uml nav] (FriendRequest.east |- 0,-4.2) -- (User.west |- 0,-4.2);
+  \ml[south west]{12.2,-4.15}{0..*}  \ml[south east]{14.6,-4.15}{nadawca}  \ml[north east]{14.6,-4.25}{1}
+  \draw[uml nav] (FriendRequest.east |- 0,-5.2) -- (User.west |- 0,-5.2);
+  \ml[north west]{12.2,-5.25}{0..*}  \ml[north east]{14.6,-5.25}{odbiorca}  \ml[south east]{14.6,-5.15}{1}
+  \draw (User.east |- Friendship.west) -- (Friendship.west);
+  \ml[south west]{19.4,-4.65}{2}  \ml[south east]{21.8,-4.65}{0..*}
+
+  \draw (15.2,0 |- User.south) |- (Member.north |- 0,-7.4) -- (Member.north);
+  \ml[north east]{15.15,-6.25}{1}  \ml[south east]{12.15,-8.7}{0..*}
+  \draw[uml nav] (Invitation.north) -- (Invitation.north |- User.south);
+  \ml[north east]{16.95,-6.25}{1}  \ml[north west]{17.05,-6.25}{zapraszający}  \ml[south west]{17.05,-8.7}{0..*}
+  \draw (18.8,0 |- User.south) |- (MembershipHistory.north |- 0,-7.4) -- (MembershipHistory.north);
+  \ml[north west]{18.85,-6.25}{1}  \ml[south west]{21.85,-8.7}{0..*}
+
+  % ---------------------------------------------------------------- Household
+  \draw[uml comp] (15.6,0 |- Household.north) |- (Member.south |- 0,-12.4) -- (Member.south);
+  \ml[south east]{15.55,-13.35}{1}  \ml[north east]{12.15,-10.45}{0..*}
+  \draw[uml comp] (Household.north) -- (Invitation.south);
+  \ml[south west]{17.05,-13.35}{1}  \ml[north west]{17.05,-11.45}{0..*}
+  \draw[uml comp] (18.4,0 |- Household.north) |- (MembershipHistory.south |- 0,-12.4) -- (MembershipHistory.south);
+  \ml[south west]{18.45,-13.35}{1}  \ml[north west]{21.85,-9.85}{1..*}
+
+  \draw[uml comp] (Household.west |- ShoppingItem.east) -- (ShoppingItem.east);
+  \ml[south east]{14.7,-13.95}{1}  \ml[south west]{4.5,-13.95}{0..*}
+  \draw[uml comp] (Household.west |- 0,-15.5) -| (5.67,-18.8) -- (Chore.east |- 0,-18.8);
+  \ml[south east]{14.7,-15.45}{1}  \ml[south west]{4.5,-18.75}{0..*}
+
+  \draw[uml comp] (Household.east |- 0,-13.95) -| (30.2,0 |- Settlement.south);
+  \ml[south west]{19.3,-13.9}{1}  \ml[north west]{30.25,-12.8}{0..*}
+  \draw[uml comp] (Household.east |- 0,-14.73) -- (Expense.west);
+  \ml[south west]{19.3,-14.68}{1}  \ml[south east]{34.9,-14.68}{0..*}
+  \draw[uml comp] (Household.east |- 0,-15.5) -| (ExpenseCategory.north);
+  \ml[south west]{19.3,-15.45}{1}  \ml[south west]{30.9,-17.25}{0..*}
+
+  \draw[uml comp] (15.4,0 |- Household.south) |- (HouseholdFeatures.north |- 0,-17.1) -- (HouseholdFeatures.north);
+  \ml[north east]{15.35,-16.11}{1}  \ml[south west]{11.05,-17.85}{1}
+  \draw[uml comp] (16.5,0 |- Household.south) -- (Attachment.north);
+  \ml[north east]{16.45,-16.11}{1}  \ml[south east]{16.45,-22.65}{0..*}
+  \draw[uml comp] (17.6,0 |- Household.south) |- (27.4,-21.3) -- (27.4,0 |- Receipt.north);
+  \ml[north west]{17.65,-16.11}{1}  \ml[south east]{27.35,-22.65}{0..*}
+  \draw[uml comp] (18.7,0 |- Household.south) |- (AiUsage.north |- 0,-17.1) -- (AiUsage.north);
+  \ml[north west]{18.75,-16.11}{1}  \ml[south west]{23.05,-17.85}{0..*}
+
+  % ---------------------------------------------------------------- Expense
+  \draw[uml nav] (35.6,0 |- Expense.south) |- (ExpenseCategory.east);
+  \ml[north east]{35.55,-16.81}{0..*}
+  \ml[south west]{32.15,0 |- ExpenseCategory.east}{kategoria}
+  \draw[uml comp] (AllocationParticipant.south |- Expense.north) -- (AllocationParticipant.south);
+  \ml[south west]{37.3,-12.65}{1}  \ml[north west]{37.3,-10.52}{1..*}
+  \draw[uml comp] (Expense.east |- ExpensePayer.west) -- (ExpensePayer.west);
+  \ml[south west]{39.55,-13.65}{1}  \ml[south east]{41.75,-13.65}{1..*}
+  \draw[uml comp] (Expense.east |- ExpenseSplit.west) -- (ExpenseSplit.west);
+  \ml[south west]{39.55,-15.85}{1}  \ml[south east]{41.75,-15.85}{1..*}
+  \draw[uml comp] (38.9,0 |- Expense.south) |- (ExpenseAttachment.east);
+  \ml[north west]{38.95,-16.81}{1}  \ml[south west]{17.85,-28.95}{0..10}
+
+  % ---------------------------------------------------------------- Receipt
+  \draw[uml nav] (Receipt.west |- Attachment.east) -- (Attachment.east);
+  \ml[south east]{26.5,-24.15}{0..*}  \ml[south west]{18.7,-24.15}{zdjęcie}  \ml[north west]{18.7,-24.25}{1}
+  \draw[uml nav] (ExpenseAttachment.north) -- (Attachment.south);
+  \ml[south west]{16.55,-28.43}{0..*}  \ml[north west]{16.55,-25.75}{1}
+  \draw[uml comp] (Receipt.east |- 0,-24.2) -- (ReceiptItem.west |- 0,-24.2);
+  \ml[south west]{32.5,-24.15}{1}  \ml[south east]{34.3,-24.15}{0..*}
+  \draw[uml comp] (35.4,0 |- ReceiptItem.south) -- (35.4,0 |- ReceiptItemAssignment.north);
+  \ml[north west]{35.45,-25.8}{1}  \ml[south west]{35.45,-27.05}{0..*}
+  \draw[uml nav] (30.85,0 |- Receipt.north) -- (30.85,0 |- ExpenseCategory.south);
+  \ml[south east]{30.8,-22.65}{0..*}
+  \ml[north east]{30.8,-19.07}{\begin{tabular}{@{}r@{}}sugerowana\\[-2pt]kategoria\end{tabular}}
+  \ml[north west]{30.9,-19.07}{0..1}
+  \draw[uml nav] (31.9,0 |- Receipt.north) |- (37.0,-20.9) -- (37.0,0 |- Expense.south);
+  \ml[south west]{31.95,-22.65}{0..1}  \ml[north east]{36.95,-16.81}{0..1}  \ml[north west]{37.05,-16.81}{wydatek}
+
+  % ================================================================ packages
+  \umlpkg{pkKonta}{Konta i~znajomi}{(Account)(Session)(Verification)(User)(FriendRequest)(Friendship)}
+  \umlpkg{pkGosp}{Gospodarstwa}{(Member)(Invitation)(MembershipHistory)(Household)(HouseholdFeatures)(AiUsage)(Role)(InvitationStatus)}
+  \umlpkg{pkObow}{Obowiązki i~zakupy}{(ShoppingItem)(Chore)}
+  \umlpkg{pkWyd}{Wydatki i~rozliczenia}{(Settlement)(Expense)(ExpenseCategory)(ExpensePayer)(AllocationParticipant)(ExpenseSplit)(AllocationMethod)(29.65,-20.37)}
+  \umlpkg{pkPliki}{Pliki i~paragony}{(Receipt)(ReceiptItem)(Attachment)(ReceiptItemAssignment)(ExpenseAttachment)(ReceiptStatus)(Confidence)(StorageObjectDeletion)}
+\end{tikzpicture}}}
+\end{document}

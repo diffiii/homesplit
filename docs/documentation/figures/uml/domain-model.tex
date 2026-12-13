@@ -1,0 +1,105 @@
+% Domain model: business concepts, their attributes and relationships, without
+% technical identifiers or types. Names match the glossary and the process diagrams.
+% \dmclass[opts]{id}{coordinate}{name}{attributes}
+\newcommand\dmclass[5][]{\node[uml class, font=\scriptsize, inner xsep=4pt, #1] (#2) at (#3)
+  {\def\arraystretch{1}\begin{tabular}{@{}>{\bfseries}c@{}}#4\end{tabular}\nodepart{two}\def\arraystretch{1}\begin{tabular}{@{}l@{}}#5\end{tabular}};}
+\begin{tikzpicture}[
+    aname/.style={font=\scriptsize\itshape, inner sep=1.5pt},
+    m/.style={uml mult},
+  ]
+  \def\xA{1.6} \def\xB{5.7} \def\xC{9.5} \def\xD{13.3} \def\xE{17.1} \def\xF{20.9}
+
+  % row 0: people and the household
+  \dmclass{zz}{\xA,0}{Zaproszenie\\ do znajomych}{status}
+  \dmclass{user}{\xB,0}{Użytkownik}{imię\\ adres e-mail}
+  \dmclass{zg}{\xC,0}{Zaproszenie\\ do gospodarstwa}{adres e-mail\\ rola\\ status\\ termin ważności}
+  \dmclass{hh}{\xD,0}{Gospodarstwo\\ domowe}{nazwa}
+  \dmclass{mod}{\xE,0}{Moduł}{rodzaj\\ włączony}
+  \dmclass{chore}{\xF,0}{Obowiązek}{nazwa\\ osoba odpowiedzialna\\ termin\\ wykonany}
+
+  % row 1: settlement participants and expenses
+  \dmclass{mem}{\xA,-4.25}{Członek\\ gospodarstwa}{rola}
+  \dmclass{part}{\xB,-4.25}{Uczestnik\\ rozliczeń}{data dołączenia\rule[-16mm]{0pt}{0pt}}
+  \dmclass{payer}{\xC,-3.6}{Płatnik}{kwota}
+  \dmclass{share}{\xC,-4.9}{Udział}{kwota}
+  \dmclass{exp}{\xD,-4.25}{Wydatek}{nazwa\\ kwota\\ waluta\\ data\\ metoda podziału}
+  \dmclass{att}{\xE,-4.25}{Załącznik}{plik}
+  \dmclass{cat}{\xF,-4.25}{Kategoria\\ wydatku}{nazwa\\ ikona}
+
+  % row 2: balances, settlements and receipts
+  \dmclass{bal}{\xA,-7.2}{/Saldo}{waluta\\ kwota}
+  \dmclass{sug}{\xA,-9.6}{/Sugestia\\ rozliczenia}{waluta\\ kwota}
+  \dmclass{settle}{\xB,-8.1}{Spłata}{kwota\\ waluta\\ status}
+  \dmclass{asg}{\xC,-8.1}{Przypisanie\\ pozycji}{liczba udziałów}
+  \dmclass{ritem}{\xD,-8.1}{Pozycja\\ paragonu}{nazwa\\ ilość\\ cena jednostkowa\\ rabat\\ wartość}
+  \dmclass{rcpt}{\xE,-8.1}{Paragon}{sprzedawca\\ data\\ waluta\\ suma\\ status}
+  \dmclass{shop}{\xF,-8.1}{Pozycja listy\\ zakupów}{nazwa\\ ilość\\ kupiona}
+
+  % friends and invitations
+  \draw ([yshift=2.5mm]zz.east) -- ([yshift=2.5mm]zz.east -| user.west)
+    node[m, pos=0.12, above] {0..*} node[aname, pos=0.6, above] {nadawca} node[m, pos=0.9, below] {1};
+  \draw ([yshift=-2.5mm]zz.east) -- ([yshift=-2.5mm]zz.east -| user.west)
+    node[m, pos=0.12, below] {0..*} node[aname, pos=0.6, below] {odbiorca} node[m, pos=0.9, above] {1};
+  \draw ([xshift=-5mm]user.north) -- ++(0,0.5) -| ([xshift=5mm]user.north)
+    node[aname, pos=0.25, above] {znajomy} node[m, pos=0.08, left] {0..*} node[m, pos=0.92, right] {0..*};
+  \draw (user.east) -- (user.east -| zg.west)
+    node[m, pos=0.1, above] {1} node[aname, pos=0.5, below] {zaprasza} node[m, pos=0.9, above] {0..*};
+
+  % household composition tree
+  \draw[uml comp] (hh.west) -- (hh.west -| zg.east)
+    node[m, pos=0.15, above] {1} node[m, pos=0.85, above] {0..*};
+  \draw[uml comp] (hh.east) -- (hh.east -| mod.west)
+    node[m, pos=0.15, above] {1} node[m, pos=0.85, above] {4};
+  \coordinate (bus) at (\xD,-1.75);
+  \draw[uml comp] (hh.south) -- (exp.north) node[m, pos=0.13, left] {1} node[m, pos=0.9, left] {0..*};
+  \draw (bus) -| ([xshift=6mm]part.north) node[m, pos=0.93, right] {1..*};
+  \draw (bus) -| ([xshift=6mm]cat.north) node[m, pos=0.92, right] {0..*};
+  \draw ([xshift=6mm]cat.north |- bus) -| (chore.south) node[m, pos=0.85, right] {0..*};
+  \draw (chore.south |- bus) -- (23.2,-1.75) |- (shop.east) node[m, pos=0.93, above] {0..*};
+  \draw (23.2,-8.1) |- (23.2,-10.55) -| (rcpt.south) node[m, pos=0.95, right] {0..*};
+
+  % participants
+  \draw ([xshift=-4mm]user.south) -- ([xshift=-4mm]user.south |- part.north)
+    node[m, pos=0.1, left] {1} node[m, pos=0.88, left] {0..*};
+  \draw (mem.east) -- (mem.east -| part.west)
+    node[m, pos=0.12, above] {0..1} node[aname, pos=0.5, above] {jest} node[m, pos=0.88, above] {1};
+  \draw ([yshift=-3.5mm]part.west) -- node[m, above, pos=0.35] {1} ++(-1.0,0) |- (bal.east)
+    node[m, pos=0.95, above] {0..*};
+  \draw ([yshift=-7.5mm]part.west) -- node[m, above, pos=0.35] {1} ++(-0.7,0) |- ([yshift=3mm]sug.east)
+    node[aname, pos=0.72, above] {dłużnik} node[m, pos=0.97, above] {0..*};
+  \draw ([yshift=-11.5mm]part.west) -- node[m, above, pos=0.5] {1} ++(-0.4,0) |- ([yshift=-3mm]sug.east)
+    node[aname, pos=0.72, below] {wierzyciel} node[m, pos=0.97, below] {0..*};
+  \draw ([xshift=-4mm]part.south) -- ([xshift=-4mm]part.south |- settle.north)
+    node[aname, pos=0.45, left] {płacący} node[m, pos=0.12, left] {1} node[m, pos=0.88, left] {0..*};
+  \draw ([xshift=4mm]part.south) -- ([xshift=4mm]part.south |- settle.north)
+    node[aname, pos=0.45, right] {odbiorca} node[m, pos=0.12, right] {1} node[m, pos=0.88, right] {0..*};
+  \draw ([xshift=11mm]part.south) |- ([yshift=5mm]asg.north) -- (asg.north);
+  \node[m, right] at ([xshift=11mm, yshift=-2mm]part.south) {1};
+  \node[m, right] at ([yshift=1.8mm]asg.north) {0..*};
+
+  % expenses
+  \draw (payer.west) -- (payer.west -| part.east) node[m, pos=0.15, above] {0..*} node[m, pos=0.85, above] {1};
+  \draw (share.west) -- (share.west -| part.east) node[m, pos=0.15, below] {0..*} node[m, pos=0.85, below] {1};
+  \draw[uml comp] (payer.east -| exp.west) -- (payer.east)
+    node[m, pos=0.15, above] {1} node[m, pos=0.85, above] {1..*};
+  \draw[uml comp] (share.east -| exp.west) -- (share.east)
+    node[m, pos=0.15, below] {1} node[m, pos=0.85, below] {1..*};
+  \draw[uml comp] (exp.east) -- (exp.east -| att.west)
+    node[m, pos=0.15, above] {1} node[m, pos=0.85, above] {0..10};
+  \draw ([xshift=-6mm]cat.north) -- ++(0,0.55) -| ([xshift=6mm]exp.north)
+    node[m, pos=0.06, left] {0..1} node[m, pos=0.96, right] {0..*};
+
+  % receipts
+  \draw (rcpt.north) -- (att.south) node[aname, pos=0.5, right] {zdjęcie}
+    node[m, pos=0.12, right] {0..*} node[m, pos=0.88, right] {1};
+  \draw[uml comp] (rcpt.west) -- (rcpt.west -| ritem.east)
+    node[m, pos=0.15, above] {1} node[m, pos=0.85, above] {1..*};
+  \draw[uml comp] (ritem.west) -- (ritem.west -| asg.east)
+    node[m, pos=0.15, above] {1} node[m, pos=0.85, above] {0..*};
+  \draw ([xshift=-6mm]rcpt.north) |- ([xshift=6mm, yshift=-4mm]exp.south) -- ([xshift=6mm]exp.south);
+  \node[m, left] at ([xshift=-6mm, yshift=2mm]rcpt.north) {0..1};
+  \node[m, right] at ([xshift=6mm, yshift=-2mm]exp.south) {0..1};
+  \node[aname, below] at ($([xshift=6mm, yshift=-4mm]exp.south)!0.5!([xshift=-6mm, yshift=-4mm]exp.south -| rcpt.north)$) {tworzy};
+  \draw (rcpt.east) -- (rcpt.east -| shop.west)
+    node[m, pos=0.15, below] {0..*} node[aname, pos=0.5, above, align=center] {oznacza jako\\ kupione} node[m, pos=0.85, below] {0..*};
+\end{tikzpicture}

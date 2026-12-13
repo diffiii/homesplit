@@ -1,0 +1,2008 @@
+{
+  "columns": [
+    {
+      "table": "account",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "account",
+      "name": "account_id",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "account",
+      "name": "provider_id",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "account",
+      "name": "user_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "account",
+      "name": "access_token",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "account",
+      "name": "refresh_token",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "account",
+      "name": "id_token",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "account",
+      "name": "access_token_expires_at",
+      "type": "timestamp without time zone",
+      "notnull": false
+    },
+    {
+      "table": "account",
+      "name": "refresh_token_expires_at",
+      "type": "timestamp without time zone",
+      "notnull": false
+    },
+    {
+      "table": "account",
+      "name": "scope",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "account",
+      "name": "password",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "account",
+      "name": "created_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "account",
+      "name": "updated_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "ai_usage",
+      "name": "organization_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "ai_usage",
+      "name": "day",
+      "type": "date",
+      "notnull": true
+    },
+    {
+      "table": "ai_usage",
+      "name": "requests",
+      "type": "integer",
+      "notnull": true
+    },
+    {
+      "table": "attachments",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "attachments",
+      "name": "household_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "attachments",
+      "name": "storage_key",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "attachments",
+      "name": "mime_type",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "attachments",
+      "name": "size_bytes",
+      "type": "bigint",
+      "notnull": true
+    },
+    {
+      "table": "attachments",
+      "name": "uploaded_by_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "attachments",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "attachments",
+      "name": "thumbnail_storage_key",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "chores",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "chores",
+      "name": "household_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "chores",
+      "name": "name",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "chores",
+      "name": "description",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "chores",
+      "name": "assigned_to_id",
+      "type": "uuid",
+      "notnull": false
+    },
+    {
+      "table": "chores",
+      "name": "due_at",
+      "type": "timestamp with time zone",
+      "notnull": false
+    },
+    {
+      "table": "chores",
+      "name": "added_by_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "chores",
+      "name": "is_completed",
+      "type": "boolean",
+      "notnull": true
+    },
+    {
+      "table": "chores",
+      "name": "completed_at",
+      "type": "timestamp with time zone",
+      "notnull": false
+    },
+    {
+      "table": "chores",
+      "name": "completed_by_id",
+      "type": "uuid",
+      "notnull": false
+    },
+    {
+      "table": "chores",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "chores",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "expense_allocation_participants",
+      "name": "expense_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_allocation_participants",
+      "name": "household_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_allocation_participants",
+      "name": "user_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_allocation_participants",
+      "name": "allocation_method",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "expense_allocation_participants",
+      "name": "value",
+      "type": "bigint",
+      "notnull": false
+    },
+    {
+      "table": "expense_attachments",
+      "name": "expense_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_attachments",
+      "name": "attachment_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_attachments",
+      "name": "household_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_attachments",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "expense_categories",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_categories",
+      "name": "household_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_categories",
+      "name": "name",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "expense_categories",
+      "name": "icon",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "expense_payers",
+      "name": "expense_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_payers",
+      "name": "household_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_payers",
+      "name": "user_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_payers",
+      "name": "amount_cents",
+      "type": "bigint",
+      "notnull": true
+    },
+    {
+      "table": "expense_splits",
+      "name": "expense_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_splits",
+      "name": "household_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_splits",
+      "name": "user_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expense_splits",
+      "name": "amount_cents",
+      "type": "bigint",
+      "notnull": true
+    },
+    {
+      "table": "expenses",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expenses",
+      "name": "household_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expenses",
+      "name": "name",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "expenses",
+      "name": "description",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "expenses",
+      "name": "total_amount_cents",
+      "type": "bigint",
+      "notnull": true
+    },
+    {
+      "table": "expenses",
+      "name": "currency",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "expenses",
+      "name": "allocation_method",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "expenses",
+      "name": "author_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "expenses",
+      "name": "category_id",
+      "type": "uuid",
+      "notnull": false
+    },
+    {
+      "table": "expenses",
+      "name": "expense_date",
+      "type": "date",
+      "notnull": true
+    },
+    {
+      "table": "expenses",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "expenses",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "friend_requests",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "friend_requests",
+      "name": "requester_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "friend_requests",
+      "name": "recipient_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "friend_requests",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "friendships",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "friendships",
+      "name": "user_a_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "friendships",
+      "name": "user_b_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "friendships",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "household_features",
+      "name": "organization_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "household_features",
+      "name": "expenses_enabled",
+      "type": "boolean",
+      "notnull": true
+    },
+    {
+      "table": "household_features",
+      "name": "chores_enabled",
+      "type": "boolean",
+      "notnull": true
+    },
+    {
+      "table": "household_features",
+      "name": "shopping_enabled",
+      "type": "boolean",
+      "notnull": true
+    },
+    {
+      "table": "household_features",
+      "name": "ai_enabled",
+      "type": "boolean",
+      "notnull": true
+    },
+    {
+      "table": "household_membership_history",
+      "name": "organization_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "household_membership_history",
+      "name": "user_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "household_membership_history",
+      "name": "first_joined_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "invitation",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "invitation",
+      "name": "organization_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "invitation",
+      "name": "email",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "invitation",
+      "name": "role",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "invitation",
+      "name": "status",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "invitation",
+      "name": "expires_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "invitation",
+      "name": "created_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "invitation",
+      "name": "inviter_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "member",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "member",
+      "name": "organization_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "member",
+      "name": "user_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "member",
+      "name": "role",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "member",
+      "name": "created_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "organization",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "organization",
+      "name": "name",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "organization",
+      "name": "slug",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "organization",
+      "name": "logo",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "organization",
+      "name": "created_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "organization",
+      "name": "metadata",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "receipt_item_assignments",
+      "name": "receipt_item_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "receipt_item_assignments",
+      "name": "household_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "receipt_item_assignments",
+      "name": "user_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "receipt_item_assignments",
+      "name": "shares",
+      "type": "integer",
+      "notnull": true
+    },
+    {
+      "table": "receipt_items",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "receipt_items",
+      "name": "receipt_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "receipt_items",
+      "name": "position",
+      "type": "integer",
+      "notnull": true
+    },
+    {
+      "table": "receipt_items",
+      "name": "name",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "receipt_items",
+      "name": "quantity",
+      "type": "numeric(12,3)",
+      "notnull": true
+    },
+    {
+      "table": "receipt_items",
+      "name": "unit_price_cents",
+      "type": "bigint",
+      "notnull": true
+    },
+    {
+      "table": "receipt_items",
+      "name": "discount_cents",
+      "type": "bigint",
+      "notnull": true
+    },
+    {
+      "table": "receipt_items",
+      "name": "total_cents",
+      "type": "bigint",
+      "notnull": true
+    },
+    {
+      "table": "receipts",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "receipts",
+      "name": "household_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "receipts",
+      "name": "attachment_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "receipts",
+      "name": "status",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "receipts",
+      "name": "failure_code",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "receipts",
+      "name": "extraction_id",
+      "type": "uuid",
+      "notnull": false
+    },
+    {
+      "table": "receipts",
+      "name": "merchant",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "receipts",
+      "name": "purchased_on",
+      "type": "date",
+      "notnull": false
+    },
+    {
+      "table": "receipts",
+      "name": "currency",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "receipts",
+      "name": "total_cents",
+      "type": "bigint",
+      "notnull": false
+    },
+    {
+      "table": "receipts",
+      "name": "discount_cents",
+      "type": "bigint",
+      "notnull": true
+    },
+    {
+      "table": "receipts",
+      "name": "created_by_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "receipts",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "receipts",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "receipts",
+      "name": "expense_id",
+      "type": "uuid",
+      "notnull": false
+    },
+    {
+      "table": "receipts",
+      "name": "suggested_category_id",
+      "type": "uuid",
+      "notnull": false
+    },
+    {
+      "table": "receipts",
+      "name": "suggested_category_confidence",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "receipts",
+      "name": "payer_id",
+      "type": "uuid",
+      "notnull": false
+    },
+    {
+      "table": "receipts",
+      "name": "confirmed_at",
+      "type": "timestamp with time zone",
+      "notnull": false
+    },
+    {
+      "table": "session",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "session",
+      "name": "expires_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "session",
+      "name": "token",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "session",
+      "name": "created_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "session",
+      "name": "updated_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "session",
+      "name": "ip_address",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "session",
+      "name": "user_agent",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "session",
+      "name": "user_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "session",
+      "name": "active_organization_id",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "settlements",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "settlements",
+      "name": "household_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "settlements",
+      "name": "payer_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "settlements",
+      "name": "payee_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "settlements",
+      "name": "created_by_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "settlements",
+      "name": "amount_cents",
+      "type": "bigint",
+      "notnull": true
+    },
+    {
+      "table": "settlements",
+      "name": "currency",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "settlements",
+      "name": "note",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "settlements",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "settlements",
+      "name": "confirmed_by_id",
+      "type": "uuid",
+      "notnull": false
+    },
+    {
+      "table": "settlements",
+      "name": "confirmed_at",
+      "type": "timestamp with time zone",
+      "notnull": false
+    },
+    {
+      "table": "shopping_items",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "shopping_items",
+      "name": "household_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "shopping_items",
+      "name": "name",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "shopping_items",
+      "name": "quantity",
+      "type": "integer",
+      "notnull": true
+    },
+    {
+      "table": "shopping_items",
+      "name": "unit",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "shopping_items",
+      "name": "added_by_id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "shopping_items",
+      "name": "added_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "shopping_items",
+      "name": "purchased_by_id",
+      "type": "uuid",
+      "notnull": false
+    },
+    {
+      "table": "shopping_items",
+      "name": "purchased_at",
+      "type": "timestamp with time zone",
+      "notnull": false
+    },
+    {
+      "table": "storage_object_deletions",
+      "name": "storage_key",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "storage_object_deletions",
+      "name": "queued_at",
+      "type": "timestamp with time zone",
+      "notnull": true
+    },
+    {
+      "table": "user",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "user",
+      "name": "name",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "user",
+      "name": "email",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "user",
+      "name": "email_verified",
+      "type": "boolean",
+      "notnull": true
+    },
+    {
+      "table": "user",
+      "name": "image",
+      "type": "text",
+      "notnull": false
+    },
+    {
+      "table": "user",
+      "name": "created_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "user",
+      "name": "updated_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "verification",
+      "name": "id",
+      "type": "uuid",
+      "notnull": true
+    },
+    {
+      "table": "verification",
+      "name": "identifier",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "verification",
+      "name": "value",
+      "type": "text",
+      "notnull": true
+    },
+    {
+      "table": "verification",
+      "name": "expires_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "verification",
+      "name": "created_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    },
+    {
+      "table": "verification",
+      "name": "updated_at",
+      "type": "timestamp without time zone",
+      "notnull": true
+    }
+  ],
+  "constraints": [
+    {
+      "name": "account_pkey",
+      "table": "account",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "account_user_id_user_id_fk",
+      "table": "account",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "c",
+      "cols": ["user_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "ai_usage_organization_id_day_pk",
+      "table": "ai_usage",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["organization_id", "day"],
+      "fcols": null
+    },
+    {
+      "name": "ai_usage_organization_id_organization_id_fk",
+      "table": "ai_usage",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["organization_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "attachments_household_id_organization_id_fk",
+      "table": "attachments",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["household_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "attachments_id_household_id_key",
+      "table": "attachments",
+      "type": "u",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id", "household_id"],
+      "fcols": null
+    },
+    {
+      "name": "attachments_pkey",
+      "table": "attachments",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "attachments_storage_key_unique",
+      "table": "attachments",
+      "type": "u",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["storage_key"],
+      "fcols": null
+    },
+    {
+      "name": "attachments_thumbnail_storage_key_unique",
+      "table": "attachments",
+      "type": "u",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["thumbnail_storage_key"],
+      "fcols": null
+    },
+    {
+      "name": "attachments_uploaded_by_id_user_id_fk",
+      "table": "attachments",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["uploaded_by_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "attachments_uploader_party_fk",
+      "table": "attachments",
+      "type": "f",
+      "ftable": "household_membership_history",
+      "ondelete": "a",
+      "cols": ["household_id", "uploaded_by_id"],
+      "fcols": ["organization_id", "user_id"]
+    },
+    {
+      "name": "chores_added_by_id_user_id_fk",
+      "table": "chores",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["added_by_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "chores_assigned_to_id_user_id_fk",
+      "table": "chores",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "n",
+      "cols": ["assigned_to_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "chores_completed_by_id_user_id_fk",
+      "table": "chores",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["completed_by_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "chores_household_id_organization_id_fk",
+      "table": "chores",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["household_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "chores_pkey",
+      "table": "chores",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "expense_allocation_participants_expense_fk",
+      "table": "expense_allocation_participants",
+      "type": "f",
+      "ftable": "expenses",
+      "ondelete": "c",
+      "cols": ["expense_id", "household_id"],
+      "fcols": ["id", "household_id"]
+    },
+    {
+      "name": "expense_allocation_participants_expense_id_user_id_pk",
+      "table": "expense_allocation_participants",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["expense_id", "user_id"],
+      "fcols": null
+    },
+    {
+      "name": "expense_allocation_participants_household_id_organization_id_fk",
+      "table": "expense_allocation_participants",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["household_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "expense_allocation_participants_method_fk",
+      "table": "expense_allocation_participants",
+      "type": "f",
+      "ftable": "expenses",
+      "ondelete": "c",
+      "cols": ["expense_id", "household_id", "allocation_method"],
+      "fcols": ["id", "household_id", "allocation_method"]
+    },
+    {
+      "name": "expense_allocation_participants_party_fk",
+      "table": "expense_allocation_participants",
+      "type": "f",
+      "ftable": "household_membership_history",
+      "ondelete": "a",
+      "cols": ["household_id", "user_id"],
+      "fcols": ["organization_id", "user_id"]
+    },
+    {
+      "name": "expense_allocation_participants_user_id_user_id_fk",
+      "table": "expense_allocation_participants",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["user_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "expense_attachments_attachment_fk",
+      "table": "expense_attachments",
+      "type": "f",
+      "ftable": "attachments",
+      "ondelete": "c",
+      "cols": ["attachment_id", "household_id"],
+      "fcols": ["id", "household_id"]
+    },
+    {
+      "name": "expense_attachments_expense_fk",
+      "table": "expense_attachments",
+      "type": "f",
+      "ftable": "expenses",
+      "ondelete": "c",
+      "cols": ["expense_id", "household_id"],
+      "fcols": ["id", "household_id"]
+    },
+    {
+      "name": "expense_attachments_expense_id_attachment_id_pk",
+      "table": "expense_attachments",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["expense_id", "attachment_id"],
+      "fcols": null
+    },
+    {
+      "name": "expense_categories_household_id_id_key",
+      "table": "expense_categories",
+      "type": "u",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["household_id", "id"],
+      "fcols": null
+    },
+    {
+      "name": "expense_categories_household_id_organization_id_fk",
+      "table": "expense_categories",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["household_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "expense_categories_pkey",
+      "table": "expense_categories",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "expense_payers_expense_fk",
+      "table": "expense_payers",
+      "type": "f",
+      "ftable": "expenses",
+      "ondelete": "c",
+      "cols": ["expense_id", "household_id"],
+      "fcols": ["id", "household_id"]
+    },
+    {
+      "name": "expense_payers_expense_id_user_id_pk",
+      "table": "expense_payers",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["expense_id", "user_id"],
+      "fcols": null
+    },
+    {
+      "name": "expense_payers_household_id_organization_id_fk",
+      "table": "expense_payers",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["household_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "expense_payers_party_fk",
+      "table": "expense_payers",
+      "type": "f",
+      "ftable": "household_membership_history",
+      "ondelete": "a",
+      "cols": ["household_id", "user_id"],
+      "fcols": ["organization_id", "user_id"]
+    },
+    {
+      "name": "expense_payers_user_id_user_id_fk",
+      "table": "expense_payers",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["user_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "expense_splits_expense_fk",
+      "table": "expense_splits",
+      "type": "f",
+      "ftable": "expenses",
+      "ondelete": "c",
+      "cols": ["expense_id", "household_id"],
+      "fcols": ["id", "household_id"]
+    },
+    {
+      "name": "expense_splits_expense_id_user_id_pk",
+      "table": "expense_splits",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["expense_id", "user_id"],
+      "fcols": null
+    },
+    {
+      "name": "expense_splits_household_id_organization_id_fk",
+      "table": "expense_splits",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["household_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "expense_splits_party_fk",
+      "table": "expense_splits",
+      "type": "f",
+      "ftable": "household_membership_history",
+      "ondelete": "a",
+      "cols": ["household_id", "user_id"],
+      "fcols": ["organization_id", "user_id"]
+    },
+    {
+      "name": "expense_splits_user_id_user_id_fk",
+      "table": "expense_splits",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["user_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "expenses_author_id_user_id_fk",
+      "table": "expenses",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["author_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "expenses_author_party_fk",
+      "table": "expenses",
+      "type": "f",
+      "ftable": "household_membership_history",
+      "ondelete": "a",
+      "cols": ["household_id", "author_id"],
+      "fcols": ["organization_id", "user_id"]
+    },
+    {
+      "name": "expenses_category_fk",
+      "table": "expenses",
+      "type": "f",
+      "ftable": "expense_categories",
+      "ondelete": "r",
+      "cols": ["household_id", "category_id"],
+      "fcols": ["household_id", "id"]
+    },
+    {
+      "name": "expenses_household_id_organization_id_fk",
+      "table": "expenses",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["household_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "expenses_id_household_id_allocation_method_key",
+      "table": "expenses",
+      "type": "u",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id", "household_id", "allocation_method"],
+      "fcols": null
+    },
+    {
+      "name": "expenses_id_household_id_key",
+      "table": "expenses",
+      "type": "u",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id", "household_id"],
+      "fcols": null
+    },
+    {
+      "name": "expenses_pkey",
+      "table": "expenses",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "friend_requests_pkey",
+      "table": "friend_requests",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "friend_requests_recipient_id_user_id_fk",
+      "table": "friend_requests",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "c",
+      "cols": ["recipient_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "friend_requests_requester_id_user_id_fk",
+      "table": "friend_requests",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "c",
+      "cols": ["requester_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "friendships_pair_key",
+      "table": "friendships",
+      "type": "u",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["user_a_id", "user_b_id"],
+      "fcols": null
+    },
+    {
+      "name": "friendships_pkey",
+      "table": "friendships",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "friendships_user_a_id_user_id_fk",
+      "table": "friendships",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "c",
+      "cols": ["user_a_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "friendships_user_b_id_user_id_fk",
+      "table": "friendships",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "c",
+      "cols": ["user_b_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "household_features_organization_id_organization_id_fk",
+      "table": "household_features",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["organization_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "household_features_pkey",
+      "table": "household_features",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["organization_id"],
+      "fcols": null
+    },
+    {
+      "name": "household_membership_history_organization_id_organization_id_fk",
+      "table": "household_membership_history",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["organization_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "household_membership_history_organization_id_user_id_pk",
+      "table": "household_membership_history",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["organization_id", "user_id"],
+      "fcols": null
+    },
+    {
+      "name": "household_membership_history_user_id_user_id_fk",
+      "table": "household_membership_history",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["user_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "invitation_inviter_id_user_id_fk",
+      "table": "invitation",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "c",
+      "cols": ["inviter_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "invitation_organization_id_organization_id_fk",
+      "table": "invitation",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["organization_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "invitation_pkey",
+      "table": "invitation",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "member_organization_id_organization_id_fk",
+      "table": "member",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["organization_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "member_pkey",
+      "table": "member",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "member_user_id_user_id_fk",
+      "table": "member",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "c",
+      "cols": ["user_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "organization_pkey",
+      "table": "organization",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "organization_slug_unique",
+      "table": "organization",
+      "type": "u",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["slug"],
+      "fcols": null
+    },
+    {
+      "name": "receipt_item_assignments_party_fk",
+      "table": "receipt_item_assignments",
+      "type": "f",
+      "ftable": "household_membership_history",
+      "ondelete": "a",
+      "cols": ["household_id", "user_id"],
+      "fcols": ["organization_id", "user_id"]
+    },
+    {
+      "name": "receipt_item_assignments_receipt_item_id_receipt_items_id_fk",
+      "table": "receipt_item_assignments",
+      "type": "f",
+      "ftable": "receipt_items",
+      "ondelete": "c",
+      "cols": ["receipt_item_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "receipt_item_assignments_receipt_item_id_user_id_pk",
+      "table": "receipt_item_assignments",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["receipt_item_id", "user_id"],
+      "fcols": null
+    },
+    {
+      "name": "receipt_item_assignments_user_id_user_id_fk",
+      "table": "receipt_item_assignments",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["user_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "receipt_items_pkey",
+      "table": "receipt_items",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "receipt_items_receipt_id_receipts_id_fk",
+      "table": "receipt_items",
+      "type": "f",
+      "ftable": "receipts",
+      "ondelete": "c",
+      "cols": ["receipt_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "receipts_attachment_fk",
+      "table": "receipts",
+      "type": "f",
+      "ftable": "attachments",
+      "ondelete": "c",
+      "cols": ["attachment_id", "household_id"],
+      "fcols": ["id", "household_id"]
+    },
+    {
+      "name": "receipts_created_by_id_user_id_fk",
+      "table": "receipts",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["created_by_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "receipts_created_by_party_fk",
+      "table": "receipts",
+      "type": "f",
+      "ftable": "household_membership_history",
+      "ondelete": "a",
+      "cols": ["household_id", "created_by_id"],
+      "fcols": ["organization_id", "user_id"]
+    },
+    {
+      "name": "receipts_expense_id_expenses_id_fk",
+      "table": "receipts",
+      "type": "f",
+      "ftable": "expenses",
+      "ondelete": "n",
+      "cols": ["expense_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "receipts_expense_id_key",
+      "table": "receipts",
+      "type": "u",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["expense_id"],
+      "fcols": null
+    },
+    {
+      "name": "receipts_household_id_organization_id_fk",
+      "table": "receipts",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["household_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "receipts_payer_id_user_id_fk",
+      "table": "receipts",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["payer_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "receipts_payer_party_fk",
+      "table": "receipts",
+      "type": "f",
+      "ftable": "household_membership_history",
+      "ondelete": "a",
+      "cols": ["household_id", "payer_id"],
+      "fcols": ["organization_id", "user_id"]
+    },
+    {
+      "name": "receipts_pkey",
+      "table": "receipts",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "receipts_suggested_category_id_expense_categories_id_fk",
+      "table": "receipts",
+      "type": "f",
+      "ftable": "expense_categories",
+      "ondelete": "n",
+      "cols": ["suggested_category_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "session_pkey",
+      "table": "session",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "session_token_unique",
+      "table": "session",
+      "type": "u",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["token"],
+      "fcols": null
+    },
+    {
+      "name": "session_user_id_user_id_fk",
+      "table": "session",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "c",
+      "cols": ["user_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "settlements_confirmed_by_id_user_id_fk",
+      "table": "settlements",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["confirmed_by_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "settlements_created_by_id_user_id_fk",
+      "table": "settlements",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["created_by_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "settlements_household_id_organization_id_fk",
+      "table": "settlements",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["household_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "settlements_payee_id_user_id_fk",
+      "table": "settlements",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["payee_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "settlements_payee_party_fk",
+      "table": "settlements",
+      "type": "f",
+      "ftable": "household_membership_history",
+      "ondelete": "a",
+      "cols": ["household_id", "payee_id"],
+      "fcols": ["organization_id", "user_id"]
+    },
+    {
+      "name": "settlements_payer_id_user_id_fk",
+      "table": "settlements",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["payer_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "settlements_payer_party_fk",
+      "table": "settlements",
+      "type": "f",
+      "ftable": "household_membership_history",
+      "ondelete": "a",
+      "cols": ["household_id", "payer_id"],
+      "fcols": ["organization_id", "user_id"]
+    },
+    {
+      "name": "settlements_pkey",
+      "table": "settlements",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "shopping_items_added_by_id_user_id_fk",
+      "table": "shopping_items",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["added_by_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "shopping_items_added_by_party_fk",
+      "table": "shopping_items",
+      "type": "f",
+      "ftable": "household_membership_history",
+      "ondelete": "a",
+      "cols": ["household_id", "added_by_id"],
+      "fcols": ["organization_id", "user_id"]
+    },
+    {
+      "name": "shopping_items_household_id_organization_id_fk",
+      "table": "shopping_items",
+      "type": "f",
+      "ftable": "organization",
+      "ondelete": "c",
+      "cols": ["household_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "shopping_items_pkey",
+      "table": "shopping_items",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "shopping_items_purchased_by_id_user_id_fk",
+      "table": "shopping_items",
+      "type": "f",
+      "ftable": "user",
+      "ondelete": "r",
+      "cols": ["purchased_by_id"],
+      "fcols": ["id"]
+    },
+    {
+      "name": "shopping_items_purchased_by_party_fk",
+      "table": "shopping_items",
+      "type": "f",
+      "ftable": "household_membership_history",
+      "ondelete": "a",
+      "cols": ["household_id", "purchased_by_id"],
+      "fcols": ["organization_id", "user_id"]
+    },
+    {
+      "name": "storage_object_deletions_pkey",
+      "table": "storage_object_deletions",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["storage_key"],
+      "fcols": null
+    },
+    {
+      "name": "user_email_unique",
+      "table": "user",
+      "type": "u",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["email"],
+      "fcols": null
+    },
+    {
+      "name": "user_pkey",
+      "table": "user",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    },
+    {
+      "name": "verification_pkey",
+      "table": "verification",
+      "type": "p",
+      "ftable": null,
+      "ondelete": " ",
+      "cols": ["id"],
+      "fcols": null
+    }
+  ],
+  "unique_indexes": [
+    {
+      "name": "friend_requests_pair_key",
+      "table": "friend_requests",
+      "expression": true,
+      "definition": "CREATE UNIQUE INDEX friend_requests_pair_key ON public.friend_requests USING btree (LEAST(requester_id, recipient_id), GREATEST(requester_id, recipient_id))",
+      "cols": null,
+      "expr_cols": ["recipient_id", "requester_id"]
+    }
+  ]
+}

@@ -23,10 +23,26 @@ Wymagania są prowadzone jako zgłoszenia w~repozytorium projektu~\cite{homespli
   \end{tabularx}
 \end{table}
 
+\subsection{Model dziedziny}
+\label{sec:model-dziedziny}
+
+Model dziedziny (rys.~\ref{fig:model-dziedziny}) przedstawia pojęcia, którymi posługują się użytkownicy i~procesy biznesowe, oraz związki między nimi. Ma postać diagramu klas UML~\cite{uml25} na poziomie pojęciowym: klasy odpowiadają pojęciom ze słownika z~rozdziału~3, atrybuty opisują ich istotne cechy bez typów danych i~identyfikatorów, a~powiązania mają krotności i~nazwy ról. Szczegóły techniczne przedstawiono osobno: klasy z~typami atrybutów w~diagramie klas (punkt~\ref{sec:diagram-klas}, załącznik~A), a~tabele i~klucze w~diagramie bazy danych (punkt~\ref{sec:projekt-bazy}, załącznik~B).
+
+Centralnym pojęciem jest gospodarstwo domowe. Należą do niego zaproszenia, moduły, kategorie wydatków, wydatki, obowiązki, pozycje listy zakupów i~paragony, co oznacza romb przy gospodarstwie: część nie istnieje bez całości. Użytkownik bierze udział w~rozliczeniach gospodarstwa jako uczestnik rozliczeń, także po opuszczeniu gospodarstwa, a~dopóki do niego należy, jest jego członkiem z~określoną rolą. Płatnikiem wydatku, osobą z~udziałem w~wydatku i~stroną spłaty jest uczestnik rozliczeń, a~nie bezpośrednio użytkownik, dzięki czemu historia byłych członków pozostaje kompletna. Saldo i~sugestia rozliczenia są pojęciami pochodnymi, oznaczonymi ukośnikiem przed nazwą: nie są zapisywane, lecz wyliczane z~wydatków i~potwierdzonych spłat (punkt~\ref{sec:salda}). Paragon powstaje ze zdjęcia, czyli załącznika. Jego pozycje są przypisywane uczestnikom rozliczeń, a~zatwierdzony paragon tworzy wydatek i~oznacza pozycje listy zakupów jako kupione.
+
+Procesy biznesowe i~diagramy aktywności posługują się pojęciami z~tego modelu. Przykładowo w~procesie dodania wydatku z~paragonu (rys.~\ref{fig:bpmn-paragon}) system tworzy szkic paragonu, a~po przypisaniu pozycji wydatek z~udziałami, w~procesie rozliczenia spłaty (rys.~\ref{fig:bpmn-splata}) zmienia się status spłaty i~salda uczestników rozliczeń, a~algorytm z~rys.~\ref{fig:aktywnosc-sugestie} wyznacza sugestie rozliczenia z~sald.
+
+\begin{sidewaysfigure}
+  \centering
+  \input{figures/uml/domain-model}
+  \caption{Model dziedziny}
+  \label{fig:model-dziedziny}
+\end{sidewaysfigure}
+
 \subsection{Procesy biznesowe}
 \label{sec:procesy}
 
-Procesy, w~których uczestniczy więcej niż jeden aktor, przedstawiono w~notacji BPMN jako współpracę niezależnych uczestników. Każdy aktor z~tab.~\ref{tab:aktorzy} i~system HomeSplit ma własną pulę z~własnym przebiegiem, a~uczestnicy komunikują się wyłącznie przepływami komunikatów (linie przerywane). Usługi zewnętrzne, których wnętrze nie jest istotne dla procesu, pokazano jako pule zwinięte.
+Procesy, w~których uczestniczy więcej niż jeden aktor, przedstawiono w~notacji BPMN jako współpracę niezależnych uczestników. Obiekty i~czynności w~procesach nazwano pojęciami z~modelu dziedziny (punkt~\ref{sec:model-dziedziny}). Każdy aktor z~tab.~\ref{tab:aktorzy} i~system HomeSplit ma własną pulę z~własnym przebiegiem, a~uczestnicy komunikują się wyłącznie przepływami komunikatów (linie przerywane). Usługi zewnętrzne, których wnętrze nie jest istotne dla procesu, pokazano jako pule zwinięte.
 
 Przebieg uczestnika nie musi zaczynać się od jego własnej decyzji: zdarzenie początkowe z~kopertą oznacza, że uczestnik rozpoczyna działanie po otrzymaniu komunikatu, np. wiadomości e-mail. Zdarzenie pośrednie z~kopertą oznacza oczekiwanie na komunikat, a~zdarzenie końcowe z~wypełnioną kopertą - wysłanie komunikatu na zakończenie przebiegu. Bramka z~pięciokątem (bramka oparta na zdarzeniach) kieruje przebieg według tego, które z~kilku zdarzeń nastąpi pierwsze, a~zdarzenie z~zegarem oznacza upływ czasu. Ikona osoby oznacza czynność użytkownika w~aplikacji, ikona dłoni - czynność wykonywaną poza aplikacją, ikona koperty - wysłanie komunikatu, a~ikona kół zębatych - zadanie systemu.
 

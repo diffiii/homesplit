@@ -229,39 +229,19 @@ Aplikacja webowa korzysta z~routera App Router frameworka Next.js. Ekrany są po
 
 Dane z~serwera pobierane są przez warstwę API wygenerowaną z~kontraktów i~buforowane przez TanStack Query, który odświeża je po zmianach. Formularze są obsługiwane przez TanStack Form z~walidacją opartą na tych samych schematach co serwer. Interfejs jest zbudowany z~komponentów shadcn/ui i~Tailwind CSS, projektowanych najpierw dla telefonu. Podczas rozwoju i~w~testach aplikacja może działać bez serwera API, ponieważ biblioteka MSW przechwytuje żądania i~odpowiada danymi zgodnymi z~kontraktami.
 
-\subsection{Model dziedziny}
-\label{sec:model-dziedziny}
+\subsection{Diagram klas}
+\label{sec:diagram-klas}
 
-Pełny model dziedziny przedstawiono na diagramie klas UML~\cite{uml25}, który ze względu na rozmiar podzielono na trzy części. Rys.~\ref{fig:klasy-konta} obejmuje konta użytkowników, znajomości oraz gospodarstwa wraz z~członkostwem, zaproszeniami i~ustawieniami modułów. Rys.~\ref{fig:klasy-wydatki} obejmuje wydatki, spłaty, obowiązki i~listę zakupów, a~rys.~\ref{fig:klasy-paragony} pliki i~paragony. Klasy zdefiniowane w~innej części diagramu, np. \texttt{Household}, są pokazane bez atrybutów, z~nazwą pakietu, z~którego pochodzą.
+Diagram klas UML~\cite{uml25} uszczegóławia model dziedziny z~punktu~\ref{sec:model-dziedziny} do poziomu implementacji. Ze względu na rozmiar zamieszczono go w~całości na jednej stronie formatu A3 jako załącznik~A (s.~\pageref{zal:klasy}). Klasy pogrupowano w~pakiety odpowiadające obszarom funkcjonalnym: konta i~znajomi, gospodarstwa, wydatki i~rozliczenia, obowiązki i~zakupy oraz pliki i~paragony.
 
-Klasy odpowiadają tabelom bazy danych, a~atrybuty - ich kolumnom. Klucze obce przedstawiono jako asocjacje z~krotnościami. Wyjątkiem są odwołania do użytkownika w~danych gospodarstwa, np. autor wydatku czy płatnik spłaty: ze względu na ich liczbę pokazano je jako atrybuty typu \texttt{User}, co w~UML jest równoważne asocjacji skierowanej do tej klasy. Strzałka na końcu asocjacji wskazuje kierunek nawigacji, a~nazwa przy końcu - rolę, jaką pełni wskazywana klasa, np. nadawca zaproszenia do znajomych. Wypełniony romb oznacza kompozycję: część nie istnieje bez całości i~jest usuwana razem z~nią, np. wydatek razem z~gospodarstwem, a~udziały razem z~wydatkiem. Typ \texttt{Int64} oznacza kwoty w~jednostkach podrzędnych waluty. Klasy \texttt{Verification} (jednorazowe tokeny weryfikacji adresu i~resetu hasła) oraz \texttt{StorageObjectDeletion} (kolejka obiektów do usunięcia z~magazynu plików) nie są powiązane z~innymi klasami.
+W~odróżnieniu od modelu dziedziny klasy mają atrybuty z~typami i~odpowiadają tabelom bazy danych, a~atrybuty - ich kolumnom. Klucze obce przedstawiono jako asocjacje z~krotnościami. Wyjątkiem są odwołania do użytkownika w~danych gospodarstwa, np. autor wydatku czy płatnik spłaty: ze względu na ich liczbę pokazano je jako atrybuty typu \texttt{User}, co w~UML jest równoważne asocjacji skierowanej do tej klasy. Strzałka na końcu asocjacji wskazuje kierunek nawigacji, a~nazwa przy końcu - rolę, jaką pełni wskazywana klasa, np. nadawca zaproszenia do znajomych. Wypełniony romb oznacza kompozycję: część nie istnieje bez całości i~jest usuwana razem z~nią, np. wydatek razem z~gospodarstwem, a~udziały razem z~wydatkiem. Typ \texttt{Int64} oznacza kwoty w~jednostkach podrzędnych waluty. Klasy \texttt{Verification} (jednorazowe tokeny weryfikacji adresu i~resetu hasła) oraz \texttt{StorageObjectDeletion} (kolejka obiektów do usunięcia z~magazynu plików) nie są powiązane z~innymi klasami.
 
-\begin{figure}[p]
-  \centering
-  \input{figures/uml/domain-model-accounts}
-  \caption{Diagram klas, część 1: konta, znajomi i~gospodarstwa}
-  \label{fig:klasy-konta}
-\end{figure}
-
-\begin{figure}[p]
-  \centering
-  \input{figures/uml/domain-model-expenses}
-  \caption{Diagram klas, część 2: wydatki, spłaty, obowiązki i~zakupy}
-  \label{fig:klasy-wydatki}
-\end{figure}
-
-\begin{figure}[p]
-  \centering
-  \input{figures/uml/domain-model-receipts}
-  \caption{Diagram klas, część 3: pliki i~paragony}
-  \label{fig:klasy-paragony}
-\end{figure}
-
-\clearpage
+Pojęcia z~modelu dziedziny odpowiadają klasom następująco: gospodarstwo domowe to \texttt{Household}, uczestnik rozliczeń - \texttt{MembershipHistory}, członek gospodarstwa - \texttt{Member}, płatnik, udział i~przypisanie pozycji - \texttt{ExpensePayer}, \texttt{ExpenseSplit} i~\texttt{ReceiptItemAssignment}, a~moduły - atrybuty klasy \texttt{HouseholdFeatures}. Klasa \texttt{AllocationParticipant} przechowuje dane wejściowe podziału (np. procenty lub korekty), z~których wylicza się udziały. Saldo i~sugestia rozliczenia nie mają klas, ponieważ są wyliczane przy każdym odczycie.
 
 \subsection{Projekt bazy danych}
+\label{sec:projekt-bazy}
 
-Dane przechowywane są w~relacyjnej bazie PostgreSQL. Schemat jest definiowany w~kodzie za pomocą Drizzle ORM, a~zmiany wprowadzane są migracjami. Tabele i~ich przeznaczenie zestawiono w~tab.~\ref{tab:tabele}, a~ich kolumny i~powiązania odpowiadają diagramowi klas z~punktu~\ref{sec:model-dziedziny}.
+Dane przechowywane są w~relacyjnej bazie PostgreSQL. Schemat jest definiowany w~kodzie za pomocą Drizzle ORM, a~zmiany wprowadzane są migracjami. Tabele i~ich przeznaczenie zestawiono w~tab.~\ref{tab:tabele}, a~ich kolumny i~powiązania odpowiadają diagramowi klas z~punktu~\ref{sec:diagram-klas}. Pełny diagram bazy danych zamieszczono jako załącznik~B (s.~\pageref{zal:baza}). Diagram wygenerowano bezpośrednio z~katalogu systemowego PostgreSQL bazy z~zastosowanymi migracjami, więc pokazuje wszystkie tabele, kolumny z~typami, klucze główne, obce i~unikalne oraz każde ograniczenie klucza obcego. Zastosowano notację UML: tabele są klasami ze stereotypem «table», klucze obce z~kaskadowym usuwaniem są kompozycjami, a~pozostałe asocjacjami z~krotnościami. Linie do najczęściej wskazywanych kluczy (gospodarstwa, użytkownika i~historii członkostwa) zbiegają się we wspólne pnie. Skrypt generujący diagram jest częścią repozytorium, dzięki czemu po zmianie schematu diagram można odtworzyć jednym poleceniem.
 
 \begin{table}[H]
   \centering

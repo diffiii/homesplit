@@ -45,6 +45,21 @@
 \preto\subsection{\needspace{6\baselineskip}}
 \preto\subsubsection{\Needspace*{14\baselineskip}}
 
+% \zpizalacznik{letter}{title}{label}{file}: appendix printed on one A3 landscape
+% page, with its title at the top left and the page number at the bottom centre
+\newcommand\zpizalacznik[4]{%
+  \clearpage
+  \begingroup
+  \pagewidth=420mm \pageheight=297mm \paperwidth=420mm \paperheight=297mm
+  \includepdf[pages=1, noautoscale,
+    pagecommand={\thispagestyle{empty}\phantomsection
+      \addcontentsline{toc}{section}{Załącznik #1. #2}\label{#3}},
+    picturecommand*={\put(0,0){\tikz[overlay]{%
+      \node[anchor=west, font=\fontsize{14}{17}\selectfont\bfseries] at (15mm,282mm) {Załącznik #1. #2};
+      \node at (210mm,10mm) {\thepage};}}}]{#4}%
+  \clearpage
+  \endgroup}
+
 \newcommand\zpiczesc[1]{%
   \clearpage
   \phantomsection
@@ -64,6 +79,7 @@
 
 % Packages
 \RequirePackage{graphicx}
+\RequirePackage{pdfpages}
 \RequirePackage{tikz}
 \RequirePackage{rotating}
 \usetikzlibrary{positioning, arrows.meta, shapes.multipart, shapes.geometric, shapes.misc, calc, fit, backgrounds}
