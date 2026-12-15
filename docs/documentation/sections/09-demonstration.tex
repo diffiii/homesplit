@@ -104,7 +104,7 @@ Ekran sald (rys.~\ref{fig:demo-salda}) pokazuje, kto komu ile jest winien, i~poz
 \end{figure}
 
 \begin{itemize}[leftmargin=2em, labelsep=0.5em]
-  \item[\odnr{1}] Spłata zgłoszona przez płatnika, tutaj Tomka, czeka na potwierdzenie odbiorcy i~do tego czasu nie zmienia sald. Spłata zgłoszona przez odbiorcę jest od razu potwierdzona (RO-3).
+  \item[\odnr{1}] Spłata zgłoszona przez płacącego, tutaj Tomka, czeka na potwierdzenie odbiorcy i~do tego czasu nie zmienia sald. Spłata zgłoszona przez odbiorcę jest od razu potwierdzona (RO-3).
   \item[\odnr{2}] Odbiorca potwierdza spłatę albo ją odrzuca (RO-4).
   \item[\odnr{3}] Salda są pogrupowane według walut, a~salda w~każdej walucie sumują się do zera (RO-1).
   \item[\odnr{4}] Sugerowane przelewy wyznacza algorytm opisany w~punkcie~\ref{sec:salda}. Ich wykonanie wyzerowałoby wszystkie salda, a~te same dane zawsze dają te same sugestie (RO-2).
@@ -151,3 +151,35 @@ W~ustawieniach gospodarstwa administratorzy zarządzają członkami i~zaproszeni
   \item[\odnr{3}] Odnośnik prowadzi do szczegółowego opisu przetwarzania danych w~polityce prywatności.
   \item[\odnr{4}] Licznik pokazuje, ile zapytań z~dziennego limitu gospodarstwa już wykorzystano. Po jego wyczerpaniu pozostaje ścieżka ręczna: kategorię wybiera się samodzielnie, a~pozycje paragonu wpisuje ręcznie (AI-1).
 \end{itemize}
+
+\subsection{Weryfikacja rezultatów}
+\label{sec:weryfikacja}
+
+Rezultaty zweryfikowano sposobami opisanymi w~punkcie~\ref{sec:rezultaty}. Podstawą weryfikacji są testy automatyczne (tab.~\ref{tab:testy}), uruchamiane przez proces CI dla każdego \emph{pull requesta}. Zmiana mogła trafić do głównej gałęzi, a~stamtąd do środowiska produkcyjnego, dopiero po przejściu wszystkich testów i~przeglądzie kodu. W~ten sposób scalono 129 \emph{pull requestów}.
+
+\begin{table}[H]
+  \centering
+  \caption{Testy automatyczne w~głównej gałęzi repozytorium (stan na 13.12.2026)}
+  \label{tab:testy}
+  \begin{tabularx}{\textwidth}{@{}L>{\raggedright\arraybackslash}p{0.3\textwidth}r@{}}
+    \toprule
+    Poziom & Narzędzia & Liczba \\
+    \midrule
+    jednostkowe: silnik podziału i~kontrakty, logika serwera i~aplikacji webowej & Vitest & 421 \\
+    komponentów interfejsu z~atrapami API generowanymi z~kontraktów & Vitest, Testing Library, MSW, axe-core & 342 \\
+    integracyjne HTTP na bazie PostgreSQL & Vitest & 511 \\
+    E2E: 28 scenariuszy przy szerokości 360 i~1280~px oraz 6 z~prawdziwym API & Playwright, axe-core & 62 \\
+    \midrule
+    razem & & 1336 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{description}
+  \item[Testy funkcjonalne.] Każda historyjka użytkownika ma kryteria akceptacji, a~każde zadanie spełnia definicję ukończenia z~punktu~\ref{sec:dod}. Testy integracyjne HTTP sprawdzają endpointy serwera, łącznie z~walidacją danych, uprawnieniami ról i~izolacją gospodarstw. Testy E2E przechodzą główne przepływy wszystkich epików: konta, gospodarstwa i~zaproszenia, znajomych, kategorie, wydatki, paragony, obowiązki i~listę zakupów.
+  \item[Poprawność obliczeń.] Testy jednostkowe silnika podziału sprawdzają wszystkie pięć metod podziału, w~tym przypadki brzegowe korekt i~rozdział reszt, a~testy sald i~sugestii rozliczeń - że salda w~każdej walucie sumują się do zera, a~wynik nie zależy od kolejności danych (NF-6). Testy integracyjne na bazie PostgreSQL potwierdzają atomowość edycji wydatku i~szeregowanie operacji wymagających rozliczonych sald (NF-7).
+  \item[Responsywność.] Każdy scenariusz E2E jest wykonywany dwukrotnie: w~widoku telefonu o~szerokości 360~px i~w~widoku komputera o~szerokości 1280~px (NF-1). Testy komponentów i~E2E sprawdzają przy tym zgodność z~WCAG 2.2 na poziomie AA za pomocą axe-core, w~motywie jasnym i~ciemnym (NF-2).
+  \item[Jakość odczytu paragonów.] Odczyt sprawdzano na rzeczywistych paragonach z~różnych sklepów, w~tym na zdjęciach paragonów papierowych i~zrzutach ekranu e-paragonów, porównując odczytaną sumę, datę, pozycje i~kategorię z~treścią paragonu. Na tej podstawie dopracowano m.in. obsługę rabatów i~zwrotów kaucji oraz odczyt długich e-paragonów, wysyłanych do modelu we fragmentach (punkt~\ref{sec:ai}). Przetwarzanie odpowiedzi modelu, np. zamianę kwot na jednostki podrzędne waluty, przypisanie rabatów i~odrzucenie pliku, który nie jest paragonem, sprawdzają testy z~atrapą dostawcy. Niezależnie od jakości odczytu użytkownik zawsze widzi różnicę między sumą pozycji a~sumą paragonu i~zatwierdza dane przed zapisem.
+\end{description}
+
+Wszystkie kryteria z~punktu~\ref{sec:rezultaty} zostały spełnione: zaimplementowane funkcje działają zgodnie z~wymaganiami, a~aplikacja jest wdrożona i~dostępna publicznie.

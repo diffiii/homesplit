@@ -1,6 +1,6 @@
 \section{Specyfikacja wymagań na produkt programowy}
 
-Wymagania są prowadzone jako zgłoszenia w~repozytorium projektu~\cite{homesplit}. Każde zgłoszenie opisuje cel, zakres i~kryteria akceptacji, a~zgłoszenia są grupowane w~epiki odpowiadające obszarom funkcjonalnym. W~tej sekcji wymagania funkcjonalne przedstawiono jako historyjki użytkownika pogrupowane w~epiki, z~kryteriami akceptacji i~wspólną definicją ukończenia, a~następnie zestawiono wymagania niefunkcjonalne i~uprawnienia ról.
+Wymagania są prowadzone jako zgłoszenia w~repozytorium projektu~\cite{homesplit}. Każde zgłoszenie opisuje cel, zakres i~kryteria akceptacji, a~zgłoszenia są grupowane w~epiki odpowiadające obszarom funkcjonalnym. W~tym rozdziale wymagania funkcjonalne przedstawiono jako historyjki użytkownika pogrupowane w~epiki, z~kryteriami akceptacji i~wspólną definicją ukończenia, a~następnie zestawiono wymagania niefunkcjonalne i~uprawnienia ról.
 
 \subsection{Aktorzy}
 
@@ -120,7 +120,7 @@ Historyjki pogrupowano według epików. Przy każdej historyjce podano kryteria 
 \begin{historyjki}{konta użytkowników}
   KU-1 & Jako gość chcę założyć konto za pomocą adresu e-mail i~hasła, aby korzystać z~aplikacji.
   \kryteria{
-    \item Błędy, np. zajęty adres lub zbyt słabe hasło, są wyświetlane przy formularzu zrozumiałym językiem.
+    \item Błędy, np. zajęty adres lub zbyt słabe hasło, są wyświetlane zrozumiałym językiem przy formularzu.
     \item Rejestracja wysyła wiadomość z~linkiem weryfikacyjnym.
   } \\ \addlinespace
   KU-2 & Jako nowy użytkownik chcę potwierdzić adres e-mail linkiem z~wiadomości, aby aktywować konto.
@@ -221,13 +221,13 @@ Historyjki pogrupowano według epików. Przy każdej historyjce podano kryteria 
   } \\ \addlinespace
   WY-2 & Jako członek chcę dodać wydatek zapłacony przeze mnie i~dzielony po równo na jednym ekranie telefonu.
   \kryteria{
-    \item Domyślnie płatnikiem jest użytkownik, uczestnikami są wszyscy członkowie, a~waluta jest ostatnio używaną w~gospodarstwie.
+    \item Domyślnie płatnikiem jest użytkownik, uczestnikami są wszyscy członkowie, a~walutą jest ta ostatnio używana w~gospodarstwie.
     \item Po zapisie salda są odświeżane.
   } \\ \addlinespace
   WY-3 & Jako członek chcę wprowadzić dowolny wydatek: z~wieloma płatnikami, w~wybranej walucie i~z~podziałem procentowym, według udziałów, kwot lub z~korektami.
   \kryteria{
     \item Formularz na bieżąco pokazuje, czego brakuje: kwoty nieprzypisanej płatnikom, procentów do 100\% lub kwoty do sumy wydatku.
-    \item Korekta nie może być mniejsza bądź większa od kwoty wydatku. Suma korekt również nie może jej przekroczyć. 
+    \item Korekta nie może być mniejsza niż minus kwota wydatku, a~suma korekt nie może tej kwoty przekroczyć.
   } \\ \addlinespace
   WY-4 & Jako członek chcę widzieć w~formularzu dokładnie taki podział, jaki zostanie zapisany.
   \kryteria{
@@ -272,7 +272,7 @@ Historyjki pogrupowano według epików. Przy każdej historyjce podano kryteria 
   } \\ \addlinespace
   RO-3 & Jako członek chcę rejestrować spłaty wykonane poza aplikacją.
   \kryteria{
-    \item Spłata zgłoszona przez płatnika czeka na potwierdzenie, a~zgłoszona przez odbiorcę jest od razu potwierdzona.
+    \item Spłata zgłoszona przez płacącego czeka na potwierdzenie, a~zgłoszona przez odbiorcę jest od razu potwierdzona.
   } \\ \addlinespace
   RO-4 & Jako odbiorca chcę potwierdzać lub odrzucać zgłoszone spłaty, a~jako członek przeglądać historię spłat.
   \kryteria{

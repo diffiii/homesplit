@@ -43,7 +43,7 @@ Cały system napisano w~języku TypeScript, co pozwala współdzielić typy i~lo
 
 \subsection{Organizacja pracy i~harmonogram}
 
-Projekt realizuje czteroosobowy zespół w~ciągu dziesięciu tygodni. Zadania są prowadzone jako zgłoszenia (\emph{issues}) w~serwisie GitHub i~grupowane w~epiki odpowiadające obszarom funkcjonalnym, oddzielnie dla serwera i~interfejsu użytkownika. Każda zmiana trafia do głównej gałęzi przez \emph{pull request}, w~którym proces CI sprawdza styl kodu, typy, budowanie oraz testy jednostkowe, integracyjne i~E2E. Po scaleniu zmian do głównej gałęzi następuje automatyczne wdrożenie: najpierw migracje bazy danych, następnie serwer, a~na końcu aplikacja webowa. Harmonogram prac przedstawiono w~tab.~\ref{tab:harmonogram}.
+Projekt zrealizował czteroosobowy zespół według dziesięciotygodniowego harmonogramu. Zadania prowadzono jako zgłoszenia (\emph{issues}) w~serwisie GitHub i~grupowano w~epiki odpowiadające obszarom funkcjonalnym, oddzielnie dla serwera i~interfejsu użytkownika. Każda zmiana trafiała do głównej gałęzi przez \emph{pull request}, w~którym proces CI sprawdzał styl kodu, typy, budowanie oraz testy jednostkowe, integracyjne i~E2E. Po scaleniu zmian do głównej gałęzi następowało automatyczne wdrożenie: najpierw migracje bazy danych, następnie serwer, a~na końcu aplikacja webowa. Harmonogram prac przedstawiono w~tab.~\ref{tab:harmonogram}.
 
 \begin{table}[H]
   \centering
@@ -55,9 +55,9 @@ Projekt realizuje czteroosobowy zespół w~ciągu dziesięciu tygodni. Zadania s
     \midrule
     1. Analiza i~projekt koncepcyjny & 1 & analiza wymagań i~konkurencji, projekt architektury i~schematu bazy danych \\
     2. Szkielet projektu & 2 & konfiguracja środowiska, uwierzytelnianie i~autoryzacja, model gospodarstwa domowego \\
-    3. Finanse i~moduły towarzyszące & 3-5 & wydatki i~kategorie, rozliczenia między domownikami, listy zakupów, obowiązki i~załączniki \\
-    4. Sztuczna inteligencja & 6-7 & integracja z~dostawcą modeli, sugestie kategorii, odczyt paragonów, dopasowanie do listy zakupów \\
-    5. Testy i~wdrożenie & 8-10 & testy modułów i~responsywności, naprawa błędów, finalizacja dokumentacji \\
+    3. Finanse i~moduły towarzyszące & 3--5 & wydatki i~kategorie, rozliczenia między domownikami, listy zakupów, obowiązki i~załączniki \\
+    4. Sztuczna inteligencja & 6--7 & integracja z~dostawcą modeli, sugestie kategorii, odczyt paragonów, dopasowanie do listy zakupów \\
+    5. Testy i~wdrożenie & 8--10 & testy modułów i~responsywności, naprawa błędów, finalizacja dokumentacji \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -74,7 +74,7 @@ Główne ryzyka projektu i~sposoby ich ograniczenia zestawiono w~tab.~\ref{tab:r
     \toprule
     Ryzyko & Możliwy skutek & Sposób ograniczenia \\
     \midrule
-    Błędny odczyt paragonu przez model AI & błędne kwoty w~wydatkach & zatwierdzanie danych przez użytkownika przed zapisem, walidacja odpowiedzi, ocena względem wartości referencyjnych \\
+    Błędny odczyt paragonu przez model AI & błędne kwoty w~wydatkach & zatwierdzanie danych przez użytkownika przed zapisem, walidacja odpowiedzi, sprawdzanie odczytu na rzeczywistych paragonach \\
     Błędy w~obliczeniach rozliczeń & utrata zaufania do sald & kwoty w~liczbach całkowitych, deterministyczne zaokrąglanie, testy jednostkowe obliczeń \\
     Krótki czas realizacji & niedokończone moduły & praca etapami, w~pierwszej kolejności funkcje podstawowe \\
     Nieuprawniony dostęp do danych finansowych & wyciek danych & uwierzytelnianie i~autoryzacja, dostęp wyłącznie dla bieżących członków gospodarstwa \\

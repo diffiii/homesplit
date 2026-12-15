@@ -184,7 +184,7 @@ Każde żądanie do gospodarstwa przechodzi kontrole w~stałej kolejności (tab.
   \end{tabularx}
 \end{table}
 
-Kroki 1-3 realizują strażnicy (\emph{guards}) NestJS, krok~4 - potoki walidujące (\emph{pipes}) oparte na schematach Zod, a~pozostałe kroki - serwisy. Osobie spoza gospodarstwa serwer odpowiada tak samo jak na zapytanie o~nieistniejące gospodarstwo, aby nie ujawniać istnienia cudzych danych.
+Kroki 1--3 realizują strażnicy (\emph{guards}) NestJS, krok~4 - potoki walidujące (\emph{pipes}) oparte na schematach Zod, a~pozostałe kroki - serwisy. Osobie spoza gospodarstwa serwer odpowiada tak samo jak na zapytanie o~nieistniejące gospodarstwo, aby nie ujawniać istnienia cudzych danych.
 
 Współpracę opisanych elementów pokazuje przykład dodania nowego wydatku (rys.~\ref{fig:sekwencja-wydatek}). Wybrano to żądanie, ponieważ przechodzi przez wszystkie kontrole z~tab.~\ref{tab:kontrole-zadan}, a~jego obsługa obejmuje wyliczenie udziałów silnikiem podziału i~transakcję z~blokadą gospodarstwa, opisane w~punktach~\ref{sec:podzial-kwot} i~\ref{sec:rownolegle-zapisy}. Pozostałe żądania zapisujące dane gospodarstwa przebiegają według tego samego schematu, różnią się jedynie operacjami wykonywanymi przez serwis. Jeśli którakolwiek kontrola się nie powiedzie, filtr wyjątków zamienia błąd na odpowiedź z~odpowiednim kodem, a~transakcja, jeśli została rozpoczęta, jest wycofywana.
 

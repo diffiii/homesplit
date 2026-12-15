@@ -8,7 +8,7 @@ Szczególnie uciążliwe jest ręczne rejestrowanie wydatków i~ustalanie należ
 
 Dobrze widać to na przykładzie wspólnych zakupów. Po zakupach według listy papierowy paragon trzeba przechować, przepisać do arkusza lub notatek, ręcznie wyliczyć podział kosztów, a~na końcu uzgodnić, kto komu ile jest winien. Na każdym etapie można się pomylić: zgubić paragon, źle przepisać kwotę albo błędnie wyliczyć należności. Projekt HomeSplit ma skrócić tę drogę do trzech kroków: zdjęcia paragonu, weryfikacji odczytanych danych i~zapisu wydatku, po którym salda członków są aktualne, a~kupione pozycje zostają odhaczone na liście zakupów.
 
-Oba przebiegi przedstawiono w~notacji BPMN na rys.~\ref{fig:bpmn-as-is} i~\ref{fig:bpmn-to-be}. Kupujący i~pozostali domownicy mają osobne pule i~komunikują się wyłącznie komunikatami. Bez aplikacji są to wiadomości w~komunikatorze, a~ewentualne zastrzeżenia do wyliczenia wymuszają jego powtórzenie. W~aplikacji HomeSplit komunikaty przechodzą przez system, który utrzymuje wspólną listę zakupów i~aktualne salda. Dodanie wydatku z~paragonu i~rozliczenie spłaty są na rys.~\ref{fig:bpmn-to-be} podprocesami, które opisano w~sekcji~\ref{sec:procesy}.
+Oba przebiegi przedstawiono w~notacji BPMN na rys.~\ref{fig:bpmn-as-is} i~\ref{fig:bpmn-to-be}. Kupujący i~pozostali domownicy mają osobne pule i~komunikują się wyłącznie komunikatami. Bez aplikacji są to wiadomości w~komunikatorze, a~ewentualne zastrzeżenia do wyliczenia wymuszają jego powtórzenie. W~aplikacji HomeSplit komunikaty przechodzą przez system, który utrzymuje wspólną listę zakupów i~aktualne salda. Dodanie wydatku z~paragonu i~rozliczenie spłaty są na rys.~\ref{fig:bpmn-to-be} podprocesami, które opisano w~punkcie~\ref{sec:procesy}.
 
 \begin{sidewaysfigure}
   \centering
@@ -67,16 +67,17 @@ Poza zakresem projektu pozostają:
 \end{itemize}
 
 \subsection{Rezultaty i~kryteria sukcesu}
+\label{sec:rezultaty}
 
-Końcowym produktem projektu jest działająca aplikacja webowa HomeSplit, przystosowana do komputerów i~urządzeń mobilnych, wraz z~zestawem testów automatycznych umożliwiających sprawdzenie poprawności działania systemu. Aplikacja zostanie wdrożona w~docelowym środowisku uruchomieniowym w~wersji pozwalającej na prezentację i~weryfikację jej funkcjonalności. Kod źródłowy projektu jest dostępny w~repozytorium~\cite{homesplit}.
+Końcowym produktem projektu jest działająca aplikacja webowa HomeSplit, przystosowana do komputerów i~urządzeń mobilnych, wraz z~zestawem testów automatycznych umożliwiających sprawdzenie poprawności działania systemu. Aplikacja została wdrożona w~docelowym środowisku uruchomieniowym i~jest dostępna pod adresem \url{https://homesplit.janmarek.pl}. Kod źródłowy projektu jest dostępny w~repozytorium~\cite{homesplit}.
 
-Rezultaty zostaną zweryfikowane w~następujący sposób:
+Rezultaty zweryfikowano w~następujący sposób:
 
 \begin{itemize}
   \item \textbf{testy funkcjonalne} - sprawdzenie działania każdego modułu zgodnie z~wymaganiami;
   \item \textbf{poprawność obliczeń} - scenariusze testowe obejmujące podziały kosztów, salda i~sugestie rozliczeń;
   \item \textbf{responsywność} - ocena interfejsu na telefonie, tablecie i~komputerze;
-  \item \textbf{jakość odczytu paragonów} - porównanie wyników z~wartościami referencyjnymi dla sumy, daty, pozycji i~kategorii.
+  \item \textbf{jakość odczytu paragonów} - porównanie odczytanej sumy, daty, pozycji i~kategorii z~treścią rzeczywistych paragonów.
 \end{itemize}
 
-Kryterium sukcesu jest poprawne działanie zaimplementowanych funkcji zgodnie z~przyjętymi wymaganiami i~wynikami testów.
+Kryterium sukcesu było poprawne działanie zaimplementowanych funkcji zgodnie z~przyjętymi wymaganiami i~wynikami testów. Wyniki weryfikacji przedstawiono w~punkcie~\ref{sec:weryfikacja}.
